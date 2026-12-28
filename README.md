@@ -21,17 +21,19 @@ Puis ouvrir http://localhost:5510. Pour le mettre en ligne : GitHub Pages, Netli
 
 Les créations sont dans le tableau `GALLERY` de `script.js` (packaging, logos, cartes, posts Fruit's Kingdom, posts vêtements, menus), et leurs images dans `assets/design/`. Pour en ajouter une : déposez l'image, puis copiez une ligne `pic("fichier", largeur, hauteur, "description")`.
 
-## EmailJS (OTP, bienvenue, commandes, contact)
+## Emails : codes OTP, commandes, contact
 
-1. Crée un compte sur https://www.emailjs.com et ajoute un service email (Gmail). Note le **Service ID**.
-2. Crée deux modèles. Dans les deux, mets `{{to_email}}` dans le champ **To Email**.
-   - **OTP** : sujet `Votre code Adem.`, contenu `Marhaba {{to_name}}, votre code est {{otp_code}}. Il expire dans 10 minutes.`
-   - **Message** : sujet `{{subject}}`, contenu `{{message}}`, champ **Reply To** `{{reply_to}}`. Il sert à la bienvenue, aux commandes et au contact.
-3. Dans Account, copie la **Public Key**. Ne copie jamais la Private Key.
-4. Remplis les quatre champs `emailjs` de `config.js`.
-5. Si ton offre le permet, limite les domaines autorisés dans les réglages de sécurité EmailJS : la clé publique est visible dans le site.
+Le script `outils/emails.gs` tourne dans ton compte Google et envoie depuis ton Gmail (100 destinataires par jour au maximum).
 
-Tant que ces champs sont vides, le site est en **mode démo** : le code OTP s'affiche à l'écran, et les formulaires proposent un email prérempli.
+1. Connecté à ademhadj40@gmail.com, ouvre https://script.google.com et crée un projet.
+2. Remplace tout le contenu par celui de `outils/emails.gs`, puis enregistre.
+3. Choisis la fonction `tester`, clique sur Exécuter et accepte l'autorisation. Tu reçois un email de test.
+4. Déployer, Nouveau déploiement, Application Web. Exécuter en tant que : Moi. Qui a accès : Tout le monde.
+5. Copie l'adresse qui finit par `/exec` dans `mail.endpoint` de `config.js`, puis publie le site.
+
+Après une modification du script : Déployer, Gérer les déploiements, Modifier, Nouvelle version. L'adresse ne change pas.
+
+Le code est créé et vérifié par ce script, avec 5 essais et 10 minutes. Si `mail.endpoint` est vide, le site est en **mode démo** : le code s'affiche à l'écran.
 
 ## Clé IA du chatbot
 

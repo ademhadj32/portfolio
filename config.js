@@ -27,14 +27,9 @@ window.CONFIG = {
     "Monteur Vidéo"
   ],
 
-  /* EmailJS : voir README.md. Tant que publicKey est vide, le site tourne en
-     mode démo (le code OTP s'affiche à l'écran, aucun email ne part). */
-  emailjs: {
-    publicKey: "",
-    serviceId: "",
-    otpTemplateId: "",      // variables : to_email, to_name, otp_code
-    messageTemplateId: ""   // variables : to_email, to_name, subject, message, reply_to
-  },
+  /* Emails (codes OTP, commandes, contact) : adresse du script Google outils/emails.gs,
+     voir README.md. Vide = mode démo : le code s'affiche à l'écran, aucun email ne part. */
+  mail: { endpoint: "" },
 
   /* Chatbot : URL du proxy (dossier worker/) qui garde ta clé IA secrète.
      Vide = réponses locales intégrées. */

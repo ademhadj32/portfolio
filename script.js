@@ -1,7 +1,7 @@
 /* ==========================================================================
    Adem Hadj : logique du site (toutes les pages)
    1. Outils et icônes     2. Illustrations      3. Thème et navigation
-   4. Fenêtres, messages   5. Emails (EmailJS)   6. Comptes et OTP
+   4. Fenêtres, messages   5. Emails   6. Comptes et OTP
    7. Commandes, contact   8. Projets, galerie   9. Visionneuse
   10. Démo et fiche projet 11. Accueil          12. Animations et curseur
   13. Chatbot             14. Terminal, matrix, mascotte
@@ -305,24 +305,16 @@
     try { return await fn(); } finally { btn.disabled = false; }
   };
 
-  /* 5. Emails (API REST d'EmailJS, sans SDK) -------------------------------------- */
+  /* 5. Emails (script Google, outils/emails.gs) -------------------------------------- */
   const mail = {
-    get ready() {
-      const c = CONFIG.emailjs;
-      return Boolean(c.publicKey && c.serviceId && c.otpTemplateId && c.messageTemplateId);
+    get ready() { return Boolean(CONFIG.mail?.endpoint); },
+    /* Texte simple : évite la requête préalable, que Google Apps Script n'accepte pas */
+    async call(action, data) {
+      const res = await fetch(CONFIG.mail.endpoint, { method: "POST", body: JSON.stringify({ action, ...data }), signal: AbortSignal.timeout(30000) });
+      const out = await res.json();
+      if (!out.ok) throw Object.assign(new Error("mail"), { reason: out.error });
+      return out;
     },
-    async send(templateId, params) {
-      const c = CONFIG.emailjs;
-      const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ service_id: c.serviceId, template_id: templateId, user_id: c.publicKey, template_params: params })
-      });
-      if (!res.ok) throw new Error(`EmailJS ${res.status}`);
-    },
-    otp: (to_email, to_name, otp_code) => mail.send(CONFIG.emailjs.otpTemplateId, { to_email, to_name, otp_code }),
-    message: (to_email, to_name, subject, message, reply_to = CONFIG.owner.email) =>
-      mail.send(CONFIG.emailjs.messageTemplateId, { to_email, to_name, subject, message, reply_to }),
     link: (subject, body) => `mailto:${CONFIG.owner.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
   };
 
@@ -401,7 +393,7 @@
         <p class="form-msg" role="alert"></p><button class="btn btn-main">Recevoir mon code</button></form>
       <p>Déjà inscrit ? <button class="link" type="button" data-view="login">Se connecter</button></p>`,
     otp: () => `<div class="modal-head"><h2>Entrez votre code</h2>${closeBtn}</div>
-      <p>${mail.ready ? `Un code à 6 chiffres a été envoyé à ${esc(pending.email)}.` : "Un code à 6 chiffres valide votre inscription."} Il expire dans 10 minutes.</p>
+      <p>${mail.ready ? `Un code à 6 chiffres a été envoyé à ${esc(pending.email)}. Regardez aussi dans les spams.` : "Un code à 6 chiffres valide votre inscription."} Il expire dans 10 minutes.</p>
       ${mail.ready ? "" : `<div class="demo">Mode démo, aucun email envoyé. Votre code : <b>${pending.demoCode}</b></div>`}
       <form data-form="otp" class="otp">
         <div class="field"><label for="o-code">Code à 6 chiffres</label><input id="o-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></div>
@@ -428,15 +420,20 @@
   }
   authDialog.addEventListener("close", () => { if (!accounts.current) afterLogin = null; });
 
+  const MAIL_ERRORS = {
+    attente: "Un code vient de partir. Patientez 40 secondes avant d'en demander un autre.",
+    limite: "Trop de demandes pour le moment. Réessayez plus tard ou écrivez-moi sur WhatsApp.",
+    code: "Code incorrect. Vérifiez les 6 chiffres.",
+    expire: "Ce code a expiré. Demandez-en un nouveau.",
+    essais: "Trop d'essais. Demandez un nouveau code.",
+    champs: "Vérifiez votre nom et votre email."
+  };
   async function issueOtp() {
-    const code = makeOtp();
-    if (mail.ready) await mail.otp(pending.email, pending.name, code);
-    pending.otpSalt = randomHex(16);
-    pending.otpHash = await hashSecret(code, pending.otpSalt);
+    if (mail.ready) await mail.call("otp", { email: pending.email, name: pending.name });
+    else pending.demoCode = makeOtp();
     pending.expires = Date.now() + 10 * 60 * 1000;
     pending.sentAt = Date.now();
     pending.tries = 0;
-    pending.demoCode = mail.ready ? null : code;
   }
   const finishLogin = (name, welcome) => {
     const next = afterLogin;
@@ -470,15 +467,13 @@
       if (Date.now() > pending.expires) return setMsg(msg, "Ce code a expiré. Demandez-en un nouveau.", "error");
       if (pending.tries >= 5) return setMsg(msg, "Trop d'essais. Demandez un nouveau code.", "error");
       pending.tries += 1;
-      if (await hashSecret(data.code, pending.otpSalt) !== pending.otpHash) return setMsg(msg, "Code incorrect. Vérifiez les 6 chiffres.", "error");
+      /* Le code est créé et vérifié par le serveur. En mode démo, il l'est ici. */
+      const token = mail.ready ? (await mail.call("check", { email: pending.email, code: data.code })).token : null;
+      if (!mail.ready && data.code !== pending.demoCode) return setMsg(msg, "Code incorrect. Vérifiez les 6 chiffres.", "error");
       const { name, email, salt, hash } = pending;
       pending = null;
-      accounts.save({ name, email, salt, hash, orders: [] });
+      accounts.save({ name, email, salt, hash, token, orders: [] });
       accounts.signIn(email);
-      if (mail.ready) {
-        mail.message(email, name, "Bienvenue chez Adem.", `Marhaba ${name} !\n\nVotre compte est prêt. Vous pouvez maintenant commander tous les services du site.\n\nÀ bientôt,\nAdem Hadj`)
-          .catch(() => toast("Compte créé, mais l'email de bienvenue n'est pas parti."));
-      }
       finishLogin(name, true);
     }
   };
@@ -489,7 +484,7 @@
     setMsg(msg, "");
     busy(form, () => AUTH_ACTIONS[form.dataset.form](Object.fromEntries(new FormData(form)), msg)).catch((err) => setMsg(msg,
       err.message === "insecure" ? "Les comptes demandent une connexion sécurisée. Ouvrez le site en https ou sur localhost."
-        : "Le code n'a pas pu être envoyé. Vérifiez votre connexion et réessayez.", "error"));
+        : MAIL_ERRORS[err.reason] ?? "Le service d'emails ne répond pas. Vérifiez votre connexion et réessayez.", "error"));
   });
   authDialog.addEventListener("click", async (e) => {
     const view = e.target.closest("[data-view]");
@@ -510,7 +505,7 @@
       if (left > 0) return toast(`Patientez ${left} s avant de demander un autre code.`);
       resend.disabled = true;
       try { await issueOtp(); showAuth("otp"); toast("Nouveau code envoyé."); }
-      catch { toast("Le code n'a pas pu être envoyé. Réessayez."); }
+      catch (err) { toast(MAIL_ERRORS[err.reason] ?? "Le code n'a pas pu être envoyé. Réessayez."); }
       resend.disabled = false;
     }
   });
@@ -591,20 +586,26 @@
       const lines = def.fields.map(([name, label]) => `${label} : ${data[name]}`).join("\n");
       const subject = `Commande ${ref}, ${def.title}`;
       const body = `Client : ${user.name} (${user.email})\n${lines}`;
+      const wa = waButton(`Bonjour Adem, voici ma commande ${ref}, ${def.title}.\nNom : ${user.name}\n${lines}`, "Envoyer sur WhatsApp");
       let clientMailed = false;
       if (mail.ready) {
-        /* La notification à Adem est indispensable : si elle échoue, on garde le formulaire. */
-        await mail.message(CONFIG.owner.email, CONFIG.owner.name, subject, body, user.email);
-        clientMailed = await mail.message(user.email, user.name, subject, `Marhaba ${user.name},\n\nVotre commande ${ref} est bien reçue.\n\n${lines}\n\nJe reviens vers vous rapidement.\nAdem Hadj`).then(() => true, () => false);
+        /* Si l'envoi échoue, le formulaire reste rempli et WhatsApp prend le relais */
+        try { clientMailed = (await mail.call("order", { token: user.token, name: user.name, email: user.email, subject, message: lines })).copy; }
+        catch (err) {
+          const msg = $(".form-msg", form);
+          setMsg(msg, `${err.reason === "limite" ? "Trop de commandes aujourd'hui." : "La commande n'est pas partie."} Réessayez, ou envoyez-la sur WhatsApp.`, "error");
+          msg.insertAdjacentHTML("beforeend", wa);
+          return;
+        }
       }
       user.orders = [{ ref, title: def.title, date: Date.now(), lines }, ...(user.orders ?? [])];
       accounts.save(user);
       $(".modal-in", orderDialog).innerHTML = `<div class="modal-head"><h2>Marhaba ${esc(user.name)}</h2>${closeBtn}</div>
         ${mail.ready
-          ? `<p>Votre commande ${ref} est envoyée. ${clientMailed ? `Une confirmation arrive à ${esc(user.email)}.` : "L'email de confirmation n'est pas parti, mais Adem a bien reçu la demande."}</p>
+          ? `<p>Votre commande ${ref} est envoyée. ${clientMailed ? `Une confirmation arrive à ${esc(user.email)}.` : "Adem l'a bien reçue et vous répondra par email."}</p>
              <button class="btn btn-main" type="button" data-close>Terminer</button>`
           : `<p>Votre commande ${ref} est enregistrée sur cet appareil. Une dernière étape : envoyez-la à Adem par email ou sur WhatsApp.</p>
-             <div class="reel-tools"><a class="btn btn-main" href="${esc(mail.link(subject, body))}">Envoyer par email</a>${waButton(`Bonjour Adem, voici ma commande ${ref}, ${def.title}.\nNom : ${user.name}\n${lines}`, "Envoyer sur WhatsApp")}</div>`}`;
+             <div class="reel-tools"><a class="btn btn-main" href="${esc(mail.link(subject, body))}">Envoyer par email</a>${wa}</div>`}`;
       $(".btn-main", orderDialog).focus();
     }).catch(() => setMsg($(".form-msg", form), "La commande n'est pas partie. Vérifiez votre connexion et réessayez.", "error"));
   });
@@ -630,7 +631,7 @@
       msg.append(html(`<a class="link" style="color:inherit" href="${esc(mail.link(subject, body))}">L'envoyer depuis ma messagerie</a>`));
       return;
     }
-    busy(form, () => mail.message(CONFIG.owner.email, CONFIG.owner.name, subject, body, d.email))
+    busy(form, () => mail.call("contact", { email: d.email, subject, message: body }))
       .then(() => { form.reset(); setMsg(msg, `Marhaba ${d.name}, votre message est envoyé.`, "ok"); })
       .catch(() => setMsg(msg, `Le message n'est pas parti. Réessayez ou écrivez à ${CONFIG.owner.email}.`, "error"));
   });
