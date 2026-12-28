@@ -418,6 +418,11 @@ dialog[open]::backdrop { animation: veil-in .35s; }
 
 /* 13. Chatbot -------------------------------------------------------------------------------- */
 .chat-toggle { position: fixed; z-index: 60; right: 1.25rem; bottom: 1.25rem; width: 3.9rem; height: 3.9rem; border-radius: 1.05rem; display: grid; place-items: center; background: linear-gradient(160deg, #3b3a55, #12111d 60%); color: #fff; border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 10px 30px rgba(20, 14, 60, .45); font-size: 1.35rem; transition: transform .4s var(--ease); }
+/* Le jeu juste sous l'IA. Terminal ouvert : son bouton descend prendre la place du jeu */
+.chat-toggle:not(.jeu-toggle, [aria-expanded="true"]) { bottom: 6rem; }
+.chat-toggle { transition: transform .4s var(--ease), bottom .4s var(--ease), opacity .2s, visibility .2s; }
+.jeu-toggle { background: linear-gradient(160deg, var(--violet), var(--accent) 65%); font-size: 1.6rem; }
+[aria-expanded="true"] + .jeu-toggle { opacity: 0; visibility: hidden; }
 .chat-toggle:hover { transform: scale(1.08) rotate(-6deg); }
 /* Fenêtre du Terminal macOS : ses couleurs restent les mêmes dans les deux thèmes */
 .chat {
@@ -811,3 +816,45 @@ dialog[open]::backdrop { animation: veil-in .35s; }
   .says { top: .3rem; left: var(--gutter); max-width: 11.5rem; padding: .6rem .9rem; font-size: .9rem; }
 }
 @media (prefers-reduced-motion: reduce) { .step h2, .step h2::after, .step .pills label, .studio-done, .ticket.is-sent .ticket-paper::after { animation: none; } .ticket-paper { transition: none; } }
+
+/* 18. Contact en niveau de jeu et jeu « Attrapez le code » ------------------------------------ */
+.contact fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.contact .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 1.75rem; }
+.contact .known { color: var(--contact-muted); }
+.contact .pills label { background: transparent; border-color: var(--contact-line); min-height: 3.2rem; padding-inline: 1.3rem; font-weight: 550; }
+.contact .pills label:has(:checked) { background: var(--contact-ink); color: var(--contact-bg); }
+.contact .pills label:has(:focus-visible) { outline-color: var(--contact-ink); }
+@media (hover: hover) { .contact .pills label:hover:not(:has(:checked)) { border-color: var(--contact-ink); background: rgba(255, 255, 255, .12); } }
+.is-game [data-ask] { min-height: 15rem; align-content: start; }
+.is-game [data-ask] > :is(legend, label) { font: 700 clamp(1.4rem, 2.4vw, 2rem)/1.2 var(--font-display); padding-bottom: 1.1rem; }
+.is-game textarea { min-height: 9rem; }
+/* Le sol, les trois blocs, le drapeau. --step : bloc devant lequel se tient le personnage */
+.level { --step: 0; --pas: 25%; position: relative; height: 11.5rem; border-bottom: 6px solid var(--contact-ink); margin-bottom: 1rem; }
+.bloc { position: absolute; left: calc(var(--x) * var(--pas) + var(--pas) / 2); top: 0; translate: 0 0; margin-left: -3rem; width: 6rem; display: grid; justify-items: center; gap: .35rem; font-size: .95rem; font-weight: 550; }
+.bloc b { width: 3.2rem; height: 3.2rem; display: grid; place-items: center; font: 700 1.5rem/1 var(--font-code); border: 4px solid var(--contact-ink); border-radius: 6px; transition: background .2s, color .2s; }
+.bloc.is-done b { background: var(--contact-ink); color: var(--contact-bg); }
+.bloc[aria-current] span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em; }
+.level .runner { left: calc(var(--step) * var(--pas) + var(--pas) / 2); bottom: 0; margin-left: -9px; scale: 1.7; transform-origin: 0 100%; color: var(--contact-ink); --accent-text: var(--contact-muted); --violet: #15102b; transition: left .7s var(--ease); }
+.drapeau { position: absolute; left: calc(3 * var(--pas) + var(--pas) / 2 + 1.6rem); bottom: 0; width: 5px; height: 8.5rem; background: var(--contact-ink); }
+.drapeau::after { content: ""; position: absolute; left: 5px; bottom: 1rem; width: 2.6rem; height: 1.7rem; background: var(--contact-ink); clip-path: polygon(0 0, 100% 50%, 0 100%); transition: bottom .9s .4s var(--ease); }
+.is-won .drapeau::after { bottom: 6.8rem; }
+
+.jeu { width: min(68rem, calc(100vw - 2rem)); margin: auto; border-radius: var(--r-m); overflow: hidden; background: #0b0d12; color: #f1f3fa; }
+.jeu[open] { display: grid; }
+.jeu canvas { grid-area: 1 / 1; width: 100%; height: min(34rem, 72dvh); touch-action: none; cursor: pointer; user-select: none; }
+.jeu-top { grid-area: 1 / 1; z-index: 2; align-self: start; display: flex; align-items: center; gap: 1.2rem; padding: 1rem 1.2rem; pointer-events: none; }
+.jeu-top > button { pointer-events: auto; color: inherit; border-color: rgba(255, 255, 255, .4); }
+.jeu-score { margin-right: auto; display: flex; align-items: baseline; gap: .8rem; font-weight: 550; } .jeu-score b { font: 700 1.9rem/1 var(--font-code); }
+.jeu-vies { display: flex; gap: .4rem; } .jeu-vies i { width: 1rem; height: 1rem; border-radius: 3px; background: #ff6b81; }
+.jeu-panel { grid-area: 1 / 1; z-index: 1; place-self: center; display: grid; justify-items: center; gap: 1rem; width: min(30rem, 88%); padding: 1.8rem; border-radius: var(--r-m); background: rgba(11, 13, 18, .88); text-align: center; }
+.jeu-panel h2 { font-size: clamp(1.7rem, 4vw, 2.6rem); } .jeu-panel div { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+.jeu-panel .btn:not(.btn-main) { color: inherit; border-color: rgba(255, 255, 255, .4); }
+@media (hover: hover) { .jeu-panel .btn:not(.btn-main):hover { color: var(--bg); } .jeu-panel .btn-main:hover { color: var(--bg); } }
+@media (max-width: 700px) {
+  .chat-toggle { width: 3.4rem; height: 3.4rem; } .chat-toggle:not(.jeu-toggle, [aria-expanded="true"]) { bottom: 5.2rem; }
+  .contact .duo { grid-template-columns: 1fr; }
+  .bloc { width: 5rem; margin-left: -2.5rem; font-size: .88rem; } .bloc b { width: 2.8rem; height: 2.8rem; }
+  .drapeau { left: calc(3 * var(--pas) + var(--pas) / 2 + 1rem); } .drapeau::after { width: 1.7rem; }
+  .is-game [data-ask] { min-height: 17rem; }
+  .jeu canvas { height: min(27rem, 70dvh); }
+}

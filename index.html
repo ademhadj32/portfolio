@@ -191,13 +191,13 @@
         <h2 data-split>Parlons de votre projet</h2>
         <div class="contact-grid">
           <form data-contact>
-            <div class="field"><label for="c-name">Nom</label><input id="c-name" name="name" autocomplete="name" required maxlength="80"></div>
-            <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
-            <div class="field full"><label for="c-service">Service</label>
-              <select id="c-service" name="service" required>
-                <option>Site web</option><option>Application</option><option>Création de portfolio</option><option>Design et marque</option><option>Montage vidéo</option><option>Cybersécurité</option><option>Services éducatifs</option><option>Autre demande</option>
-              </select></div>
-            <div class="field full"><label for="c-msg">Message</label><textarea id="c-msg" name="message" required maxlength="3000" placeholder="Votre projet, vos délais, vos questions"></textarea></div>
+            <fieldset class="field full" data-ask="Projet"><legend>Quel est votre projet ?</legend><div class="pills">
+              <label><input type="radio" name="service" value="Site web" required>Site web</label><label><input type="radio" name="service" value="Application" required>Application</label><label><input type="radio" name="service" value="Création de portfolio" required>Création de portfolio</label><label><input type="radio" name="service" value="Design et marque" required>Design et marque</label><label><input type="radio" name="service" value="Montage vidéo" required>Montage vidéo</label><label><input type="radio" name="service" value="Cybersécurité" required>Cybersécurité</label><label><input type="radio" name="service" value="Services éducatifs" required>Services éducatifs</label><label><input type="radio" name="service" value="Autre demande" required>Autre demande</label></div></fieldset>
+            <div class="field full" data-ask="Message"><label for="c-msg">Racontez-moi l'idée</label><textarea id="c-msg" name="message" required maxlength="3000" placeholder="Votre projet, vos délais, vos questions"></textarea></div>
+            <div class="full duo" data-ask="Vous">
+              <div class="field"><label for="c-name">Votre nom</label><input id="c-name" name="name" autocomplete="name" required maxlength="80"></div>
+              <div class="field"><label for="c-email">Votre email</label><input id="c-email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
+              <p class="full known" hidden>Vous êtes connecté, vos informations sont déjà remplies.</p></div>
             <div class="form-end"><button class="btn btn-main" data-magnetic>Envoyer le message</button><p class="form-msg" role="status"></p></div>
           </form>
           <div class="contact-info">

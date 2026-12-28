@@ -45,6 +45,7 @@
     code: '<path d="m8 6-6 6 6 6M16 6l6 6-6 6"/>',
     pen: '<path d="m12 19 7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.6 7.6"/><circle cx="11" cy="11" r="2"/>',
     film: '<rect x="2" y="3" width="20" height="18" rx="3"/><path d="M7 3v18M17 3v18M2 12h20M2 7.5h5M2 16.5h5M17 7.5h5M17 16.5h5"/>',
+    pad: '<path d="M7 7h10a5 5 0 0 1 4.900 6l-.700 3.300a2.500 2.500 0 0 1-4.300 1.100L15 15H9l-1.900 2.400a2.500 2.500 0 0 1-4.300-1.100L2.100 13A5 5 0 0 1 7 7ZM8 9.500v3M6.500 11h3M15.500 10v.010M17.500 12v.010"/>',
     term: '<rect x="2" y="3.5" width="20" height="17" rx="3"/><path d="m6.5 9 3 3-3 3M12.5 15.5h5"/>',
     back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
     next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -363,6 +364,18 @@
          <button type="button" data-orders>${icon("bag")}Mes commandes</button>
          <button type="button" data-logout>${icon("out")}Se déconnecter</button></div>`
       : '<button class="btn" type="button" data-login data-magnetic>Connexion</button>';
+    fillContact(u);
+  }
+  /* Client connecté : nom et email déjà écrits dans le contact, effacés à la déconnexion */
+  function fillContact(u) {
+    const form = $("[data-contact]");
+    if (!form) return;
+    [form.elements.name, form.elements.email].forEach((c) => {
+      if (u && (!c.value || c.dataset.auto === c.value)) c.value = c.dataset.auto = u[c.name];
+      else if (!u && c.value && c.dataset.auto === c.value) c.value = "";
+    });
+    $(".known", form).hidden = !u;
+    form.dispatchEvent(new Event("refresh"));
   }
   const setAccountMenu = (open) => {
     accountSlot.classList.toggle("is-open", open);
@@ -901,22 +914,72 @@
     openDialog(orderDialog);
   }
 
-  $("[data-contact]")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const form = e.target;
-    const msg = $(".form-msg", form);
-    const d = Object.fromEntries(new FormData(form));
-    const subject = `${d.service}, message de ${d.name}`;
-    const body = `Nom : ${d.name}\nEmail : ${d.email}\nService : ${d.service}\n\n${d.message}`;
-    if (!mail.ready) {
-      setMsg(msg, "Votre message est prêt. ", "ok");
-      msg.append(html(`<a class="link" style="color:inherit" href="${esc(mail.link(subject, body))}">L'envoyer depuis ma messagerie</a>`));
-      return;
-    }
-    busy(form, () => mail.call("contact", { email: d.email, subject, message: body }))
-      .then(() => { form.reset(); setMsg(msg, `Marhaba ${d.name}, votre message est envoyé.`, "ok"); })
-      .catch(() => setMsg(msg, `Le message n'est pas parti. Réessayez ou écrivez à ${CONFIG.owner.email}.`, "error"));
-  });
+  /* Contact comme un niveau de jeu : le personnage avance et ouvre un bloc à chaque réponse.
+     Sans JavaScript, le formulaire reste entier. */
+  const quest = $("[data-contact]");
+  if (quest) {
+    const asks = $$("[data-ask]", quest), msg = $(".form-msg", quest), btn = $(".form-end .btn-main", quest);
+    const level = html(`<div class="level full">${asks.map((a, i) => `<button type="button" class="bloc" data-to="${i}" style="--x:${i}"><b aria-hidden="true">?</b><span>${a.dataset.ask}</span></button>`).join("")}
+      <span class="drapeau" aria-hidden="true"></span><span class="runner" aria-hidden="true"></span></div>`);
+    const again = html('<button class="btn btn-main" type="button" hidden>Écrire un autre message</button>');
+    const valid = (a) => $$("input, textarea", a).every((c) => c.validity.valid);
+    const paint = () => $$(".bloc", level).forEach((b, i) => {
+      const done = valid(asks[i]);
+      if (done && !b.classList.contains("is-done") && !reduced) b.animate([{ translate: "0 0" }, { translate: "0 -12px" }, { translate: "0 0" }], { duration: 300, easing: "ease-out" });
+      b.classList.toggle("is-done", done);
+      $("b", b).textContent = done ? "✓" : "?";
+    });
+    let at = 0;
+    const jump = () => { if (!reduced) $(".runner", level).animate([{ translate: "0 0" }, { translate: "0 -38px", offset: .45 }, { translate: "0 0" }], { duration: 520, easing: "ease-out" }); };
+    const walk = (i, focus = true) => {
+      at = i;
+      asks.forEach((a, n) => { a.hidden = n !== i; });
+      $$(".bloc", level).forEach((b, n) => { if (n === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+      level.style.setProperty("--step", i);
+      const end = i === asks.length;
+      btn.hidden = end; again.hidden = !end;
+      btn.textContent = i === asks.length - 1 ? "Envoyer le message" : "Continuer";
+      level.classList.toggle("is-won", end);
+      jump(); paint();
+      if (focus && !end) $("input, textarea", asks[i]).focus({ preventScroll: true });
+    };
+    quest.noValidate = true;
+    quest.classList.add("is-game");
+    quest.prepend(level);
+    $(".form-end", quest).append(again);
+    quest.addEventListener("refresh", paint);
+    quest.addEventListener("input", () => { setMsg(msg, ""); paint(); });
+    level.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-to]");
+      if (b && at < asks.length) walk(Number(b.dataset.to));
+    });
+    /* Un projet touché fait avancer. Au clavier (detail = 0), on garde le bouton Continuer */
+    asks[0].addEventListener("click", (e) => { if (e.target.type === "radio" && e.detail) setTimeout(() => { if (at === 0) walk(1); }, 280); });
+    again.addEventListener("click", () => { quest.reset(); setMsg(msg, ""); fillContact(accounts.current); walk(0); });
+    quest.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (at === asks.length) return;
+      const bad = asks.findIndex((a, i) => (i <= at || at === asks.length - 1) && !valid(a));
+      if (bad >= 0) {
+        if (bad !== at) walk(bad);
+        setMsg(msg, ["Choisissez un projet.", "Écrivez quelques mots sur votre idée.", "Il me faut votre nom et un email valide."][bad], "error");
+        return $$("input, textarea", asks[bad]).find((c) => !c.validity.valid).focus();
+      }
+      if (at < asks.length - 1) return walk(at + 1);
+      const d = Object.fromEntries(new FormData(quest));
+      const subject = `${d.service}, message de ${d.name}`;
+      const body = `Nom : ${d.name}\nEmail : ${d.email}\nService : ${d.service}\n\n${d.message}`;
+      if (!mail.ready) {
+        setMsg(msg, "Votre message est prêt. ", "ok");
+        msg.append(html(`<a class="link" style="color:inherit" href="${esc(mail.link(subject, body))}">L'envoyer depuis ma messagerie</a>`));
+        return;
+      }
+      busy(quest, () => mail.call("contact", { email: d.email, subject, message: body }))
+        .then(() => { walk(asks.length); setMsg(msg, `Marhaba ${d.name}, votre message est envoyé.`, "ok"); })
+        .catch(() => setMsg(msg, `Le message n'est pas parti. Réessayez ou écrivez à ${CONFIG.owner.email}.`, "error"));
+    });
+    walk(0, false);
+  }
 
   /* Bandes défilantes : elles avancent seules, en boucle, et se font glisser au doigt.
      Elles s'arrêtent au survol, au clavier, hors de l'écran et avec leur bouton. */
@@ -1537,7 +1600,7 @@
     new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(bust);
     const loop = (now) => {
       requestAnimationFrame(loop);
-      if (!visible || document.hidden || now - last < 33 || (!bust.closest("dialog") && $("dialog.studio[open]"))) return;
+      if (!visible || document.hidden || now - last < 33 || (!bust.closest("dialog") && $("dialog:is(.studio, .jeu)[open]"))) return;
       last = now;
       const idle = now - mouse.last > 3500;
       const ty = idle ? Math.sin(now / 1900) * 0.45 : mouse.tx;
@@ -1784,9 +1847,11 @@
       <h2>${icon("term")}adem, assistant, zsh</h2></div>
     <div class="chat-log"><div class="chat-out" aria-live="polite"></div>
       <form><label for="chat-in">${PROMPT}</label><input id="chat-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500" aria-label="Votre question"></form></div>
-    <div class="chat-quick" role="group" aria-label="Questions fréquentes">${["services", "projets", "wrili les logos", "contact", "clear"].map((q) => `<button type="button">${q}</button>`).join("")}</div></section>`);
+    <div class="chat-quick" role="group" aria-label="Questions fréquentes">${["services", "projets", "wrili les logos", "jeu", "contact", "clear"].map((q) => `<button type="button">${q}</button>`).join("")}</div></section>`);
   const chatBtn = html(`<button class="chat-toggle" type="button" aria-label="Ouvrir l'assistant d'Adem" aria-expanded="false" aria-controls="chat">${icon("term")}</button>`);
-  document.body.append(chatBtn, chat);
+  const jeuBtn = html(`<button class="chat-toggle jeu-toggle" type="button" aria-label="Jouer à Attrapez le code">${icon("pad")}</button>`);
+  jeuBtn.addEventListener("click", () => openGame());
+  document.body.append(chatBtn, jeuBtn, chat);
   const chatLog = $(".chat-log", chat);
   const chatOut = $(".chat-out", chat);
   const chatForm = $("form", chat);
@@ -1869,6 +1934,7 @@
   const ask = async (q) => {
     if (answering || !q) return;
     asked.push(q); askedAt = asked.length;
+    if (/^(jeu|jouer|game|nal3ab|nel3ab)$/i.test(q)) { setChat(false); return openGame(); }
     if (q.toLowerCase() === "clear") { chatOut.replaceChildren(); return; }
     if (q.toLowerCase() === "exit") { setChat(false); chatBtn.focus(); return; }
     answering = true;
@@ -1929,6 +1995,146 @@
     chatIn.value = asked[askedAt] ?? "";
   });
   $(".chat-quick", chat).addEventListener("click", (e) => { if (e.target.matches("button")) ask(e.target.textContent); });
+
+  /* Jeu « Attrapez le code » : le petit personnage court devant Oran, ramasse du code et saute les virus.
+     Tout est dessiné en gros pixels dans un canvas. La scène change de service à chaque niveau. */
+  const gameBox = makeDialog("jeu", "Attrapez le code", `<div class="jeu-top"><p class="jeu-score" aria-hidden="true"><b>0</b><span></span></p><p class="jeu-vies" aria-hidden="true"></p>${closeBtn}</div>
+    <canvas aria-label="Zone de jeu. Espace ou toucher pour sauter."></canvas><div class="jeu-panel" aria-live="polite"></div>`);
+  let openGame = () => {};
+  {
+    const cv = $("canvas", gameBox), x = cv.getContext("2d"), panel = $(".jeu-panel", gameBox), H = 360, FLOOR = 296, PX = 5;
+    const WORLDS = [["Site web", "#d9d3ff"], ["Application", "#b9f2d3"], ["Création de portfolio", "#ffd7a6"], ["Design et marque", "#ffc2d1"], ["Montage vidéo", "#ffe58a"], ["Cybersécurité", "#a5f7bd"], ["Services éducatifs", "#bfe0ff"]];
+    /* Lettres = couleurs : h cheveux, v lunettes, p peau, t t-shirt, j jambes */
+    const BODY = [".hhhh.", "hhhhhh", "hhhhhh", "vvvpvv", ".pppp.", "tttttt", ".tttt."];
+    const LEGS = [[".j..j.", ".j..j."], ["j...j.", "....j."], [".j...j", ".j...."]];
+    const BUG = ["g.g.g", ".ggg.", "gkgkg", ".ggg.", "g.g.g"];
+    const TINT = { h: "#f1f3fa", v: "#b98cff", p: "#ffd9b8", t: "#5653ff", j: "#f1f3fa", g: "#ff6b81", k: "#0b0d12" };
+    const GLYPHS = ["{ }", "</>", "01", "#", "=>", "&&"];
+    let W = 640, g = null, raf = 0, state = "ready";
+    const best = () => Number(store.get(localStorage, "adem_jeu", 0)) || 0;
+    const sprite = (rows, px, py, size = PX) => rows.forEach((row, j) => [...row].forEach((c, i) => { if (c !== ".") { x.fillStyle = TINT[c]; x.fillRect(Math.round(px + i * size), Math.round(py + j * size), size, size); } }));
+    const fit = () => {
+      const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(devicePixelRatio || 1, 2);
+      cv.width = w * d; cv.height = h * d;
+      const k = cv.height / H; W = cv.width / k;
+      x.setTransform(k, 0, 0, k, 0, 0);
+    };
+    const show = (title, text, action) => {
+      panel.innerHTML = `<h2>${title}</h2><p>${text}</p><div><button class="btn btn-main" type="button" data-play>${action}</button>${state === "over" ? '<a class="btn" href="index.html#services" data-close>Voir les services</a>' : ""}</div>`;
+      panel.hidden = false;
+      $("[data-play]", panel).focus({ preventScroll: true });
+    };
+    const hud = () => {
+      $(".jeu-score b", gameBox).textContent = g.score;
+      $(".jeu-score span", gameBox).textContent = WORLDS[g.world % WORLDS.length][0];
+      $(".jeu-vies", gameBox).innerHTML = "<i></i>".repeat(g.lives);
+    };
+    const reset = () => { g = { t: 0, run: 0, y: FLOOR, vy: 0, jumps: 0, score: 0, got: 0, lives: 3, safe: 0, world: 0, flash: 0, next: 420, things: [], bits: [] }; hud(); };
+    const start = () => { state = "play"; gameBox.dataset.state = state; panel.hidden = true; reset(); };
+    const over = () => {
+      state = "over"; gameBox.dataset.state = state;
+      const old = best(), record = g.score > old;
+      if (record) store.set(localStorage, "adem_jeu", g.score);
+      show(record && g.score ? "Nouveau record !" : "Partie finie", `Vous avez ${g.score} points.${record ? "" : ` Votre record est de ${old}.`}`, "Rejouer");
+    };
+    const jump = () => {
+      if (state !== "play" || g.jumps > 1) return;
+      g.vy = g.jumps ? -560 : -640; g.jumps++;
+      spray(100, g.y, "#a5a9ba", 5);
+    };
+    const spray = (px, py, color, n) => { for (let i = 0; i < n; i++) g.bits.push({ x: px, y: py, vx: (Math.random() - .5) * 260, vy: -Math.random() * 240, life: .5, color }); };
+    /* Un obstacle, puis du code en arc au-dessus ou à plat entre deux */
+    const spawn = () => {
+      const high = g.world > 0 && Math.random() < .28, two = g.world > 1 && !high && Math.random() < .35, px = W + 40;
+      g.things.push({ bug: 1, x: px, y: high ? FLOOR - 92 : FLOOR - 30, w: 30, h: 30 });
+      if (two) g.things.push({ bug: 1, x: px + 34, y: FLOOR - 30, w: 30, h: 30 });
+      const n = 3 + (Math.random() * 3 | 0), arc = !high && Math.random() < .6;
+      for (let i = 0; i < n; i++) {
+        const k = n > 1 ? i / (n - 1) : 0;
+        g.things.push({ x: arc ? px - 70 + k * 170 : px + 150 + i * 46, y: arc ? FLOOR - 95 - Math.sin(k * Math.PI) * 60 : FLOOR - 42, w: 34, h: 24, glyph: GLYPHS[Math.random() * GLYPHS.length | 0] });
+      }
+      g.next = (arc ? 330 : 440) + Math.random() * 200;
+    };
+    const update = (dt) => {
+      const speed = Math.min(270 + g.world * 24, 460), move = speed * dt;
+      g.t += dt; g.run += move; g.next -= move;
+      g.safe = Math.max(0, g.safe - dt); g.flash = Math.max(0, g.flash - dt);
+      g.vy += 1750 * dt; g.y += g.vy * dt;
+      if (g.y >= FLOOR) { g.y = FLOOR; g.vy = 0; g.jumps = 0; }
+      if (g.next <= 0) spawn();
+      const me = { l: 88, r: 112, t: g.y - 42, b: g.y - 3 };
+      g.things = g.things.filter((o) => {
+        o.x -= move;
+        const pad = o.bug ? 5 : -5;
+        if (o.x + pad < me.r && o.x + o.w - pad > me.l && o.y + pad < me.b && o.y + o.h - pad > me.t) {
+          if (!o.bug) {
+            g.score += 10; g.got++; spray(o.x + 15, o.y + 10, WORLDS[g.world % WORLDS.length][1], 6);
+            if (g.got % 15 === 0) { g.world++; g.flash = 1.6; }
+            hud(); return false;
+          }
+          if (!g.safe) { g.lives--; g.safe = 1.4; spray(100, g.y - 20, "#ff6b81", 14); hud(); if (!g.lives) over(); return false; }
+        }
+        return o.x > -60;
+      });
+      g.bits = g.bits.filter((b) => { b.life -= dt; b.vy += 700 * dt; b.x += b.vx * dt; b.y += b.vy * dt; return b.life > 0; });
+    };
+    /* Le mont Murdjadjo et le fort de Santa Cruz, puis la mer et les immeubles, en escaliers de pixels */
+    const hill = (i) => 70 + Math.sin(i * .11) * 38 + Math.sin(i * .043 + 1) * 30;
+    const draw = () => {
+      const [name, tone] = WORLDS[g.world % WORLDS.length];
+      x.fillStyle = "#0b0d12"; x.fillRect(0, 0, W, H);
+      x.fillStyle = tone; x.globalAlpha = .9; x.fillRect(W * .56, 78, 40, 40); x.fillRect(W * .56 - 8, 86, 56, 24); x.fillRect(W * .56 + 8, 70, 24, 56);
+      x.globalAlpha = 1; x.fillStyle = "#1c2033";
+      const far = g.run * .12, near = g.run * .4;
+      for (let i = Math.floor(far / 12); i * 12 - far < W; i++) { const h = Math.round(hill(i) / 6) * 6; x.fillRect(i * 12 - far, FLOOR - 40 - h, 12.5, h); }
+      for (let c = 40; c * 12 - far < W; c += 150) if (c * 12 - far > -120) {
+        const fx = c * 12 - far, fy = FLOOR - 40 - Math.round(hill(c + 3) / 6) * 6;
+        x.fillRect(fx, fy - 24, 84, 48); x.fillRect(fx, fy - 32, 14, 10); x.fillRect(fx + 24, fy - 32, 14, 10); x.fillRect(fx + 48, fy - 32, 14, 10); x.fillRect(fx + 62, fy - 60, 18, 40);
+      }
+      x.fillStyle = "#272c47"; x.fillRect(0, FLOOR - 40, W, 40);
+      for (let i = Math.floor(near / 64); i * 64 - near < W; i++) {
+        const r = Math.abs(Math.sin(i * 91.7)), h = 36 + Math.round(r * 9) * 8, bx = i * 64 - near;
+        x.fillStyle = "#272c47"; x.fillRect(bx, FLOOR - h, 52, h);
+        x.fillStyle = tone; x.globalAlpha = .5;
+        for (let k = 0; k * 16 < h - 24; k++) if ((i * 7 + k * 3) % 4) x.fillRect(bx + 10 + ((i + k) % 3) * 13, FLOOR - h + 10 + k * 16, 6, 6);
+        x.globalAlpha = 1;
+      }
+      x.fillStyle = tone; x.fillRect(0, FLOOR, W, 6);
+      x.fillStyle = "#171b29"; x.fillRect(0, FLOOR + 6, W, H - FLOOR);
+      x.fillStyle = "#2b3049"; for (let i = -(g.run % 48); i < W; i += 48) { x.fillRect(i, FLOOR + 20, 22, 6); x.fillRect(i + 24, FLOOR + 40, 12, 6); }
+      g.things.forEach((o) => {
+        if (o.bug) return sprite(BUG, o.x, o.y + Math.sin(g.t * 9 + o.x * .02) * 2, 6);
+        x.fillStyle = tone; x.font = "700 20px Consolas, monospace"; x.textAlign = "center"; x.fillText(o.glyph, o.x + o.w / 2, o.y + 18 + Math.sin(g.t * 5 + o.x * .03) * 3);
+      });
+      g.bits.forEach((b) => { x.fillStyle = b.color; x.fillRect(b.x, b.y, 5, 5); });
+      if (!g.safe || Math.floor(g.safe * 12) % 2 === 0) {
+        const frame = g.y < FLOOR ? 1 : state === "play" ? 1 + Math.floor(g.t * 9) % 2 : 0;
+        sprite([...BODY, ...LEGS[frame]], 85, g.y - 45);
+      }
+      if (g.flash) { x.fillStyle = tone; x.globalAlpha = Math.min(1, g.flash); x.font = `800 ${Math.min(34, W / 13)}px Syne, sans-serif`; x.textAlign = "center"; x.fillText(name, W / 2, 130); x.globalAlpha = 1; }
+    };
+    let last = 0;
+    const loop = (now) => {
+      raf = gameBox.open ? requestAnimationFrame(loop) : 0;
+      const dt = Math.min((now - last) / 1000, .034); last = now;
+      if (state === "play" && !document.hidden) update(dt);
+      draw();
+    };
+    openGame = () => {
+      state = "ready"; gameBox.dataset.state = state;
+      openDialog(gameBox); fit(); reset();
+      show("Attrapez le code", `${finePointer ? "Espace ou un clic pour sauter" : "Touchez l'écran pour sauter"}, deux fois pour aller plus haut. Évitez les virus.`, "Jouer");
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
+    };
+    new ResizeObserver(() => { if (gameBox.open) fit(); }).observe(cv);
+    gameBox.addEventListener("click", (e) => { if (e.target.closest("[data-play]")) start(); });
+    cv.addEventListener("pointerdown", (e) => { e.preventDefault(); jump(); });
+    gameBox.addEventListener("keydown", (e) => {
+      if (state !== "play" || e.repeat || ![" ", "ArrowUp", "Enter"].includes(e.key) || e.target.closest("[data-close]")) return;
+      e.preventDefault(); jump();
+    });
+    $$("[data-jeu]").forEach((b) => b.addEventListener("click", () => openGame()));
+  }
 
   /* 14. Terminal, matrix, mascotte -------------------------------------------------------------------------- */
   const term = makeDialog("terminal", "Terminal secret", `<div class="terminal-in"><pre aria-live="polite"></pre>
@@ -2018,11 +2224,11 @@
   const place = (x, y) => { virus.style.transform = `translate(${x}px, ${y}px)`; };
   const flee = () => {
     /* Évite la barre du haut et le bouton du chat */
-    place(16 + Math.random() * Math.max(innerWidth - 170, 40), 100 + Math.random() * Math.max(innerHeight - 280, 40));
+    place(16 + Math.random() * Math.max(innerWidth - 170, 40), 100 + Math.random() * Math.max(innerHeight - 360, 40));
     escapes += 1;
     if (escapes === 5) toast("Ce virus est rapide. Tapez « hack » au clavier pour le traquer.");
   };
-  const home = () => place(innerWidth - virus.offsetWidth - 22, innerHeight - virus.offsetHeight - 96);
+  const home = () => place(innerWidth - virus.offsetWidth - 22, innerHeight - virus.offsetHeight - 172);
   home();
   addEventListener("resize", home);
   virus.addEventListener("pointerenter", flee);
