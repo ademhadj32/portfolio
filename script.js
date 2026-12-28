@@ -507,40 +507,48 @@
   });
 
   /* 7. Commandes et contact ----------------------------------------------------------- */
-  /* Tous les services. Le premier champ de chaque formulaire donne les boutons affichés sur l'accueil. */
+  /* Tous les services. Le premier champ de chaque formulaire donne les boutons affichés sur l'accueil.
+     Un champ : [nom, question, choix], ou un type : "text", "area", "delai", "ecole", "filiere", "annee". */
   const BUDGET = ["budget", "Budget", ["À discuter", "Petit budget", "Budget moyen", "Budget important"]];
-  const LIMIT = ["limite", "Date souhaitée", "date"];
+  const LIMIT = ["delai", "Pour quand ?", "delai"];
   const ORDER_FORMS = {
     site: { title: "Site web", text: "Pensé pour le téléphone, rapide et sécurisé.", fields: [
       ["type", "Type de site", ["Site vitrine", "Boutique en ligne", "Dashboard / SaaS", "Blog", "Refonte d'un site"]],
-      BUDGET,
+      BUDGET, LIMIT,
       ["details", "Détails", "area", "Votre activité, les pages souhaitées, des sites que vous aimez"]] },
     app: { title: "Application", text: "Du premier écran à la mise en ligne.", fields: [
       ["type", "Type d'application", ["Application mobile", "Application web", "Logiciel de bureau", "API et base de données"]],
-      BUDGET,
+      BUDGET, LIMIT,
       ["details", "Détails", "area", "À quoi sert l'application, qui va l'utiliser, les fonctions importantes"]] },
     portfolio: { title: "Création de portfolio", text: "Votre travail, présenté comme il le mérite.", fields: [
       ["style", "Style souhaité", ["Minimaliste", "Cyberpunk / Tech", "Professionnel"]],
-      ["specialite", "Spécialité", "text"],
-      ["contenu", "Contenu", "area", "Vos projets, votre parcours, vos liens"]] },
+      ["specialite", "Votre métier", ["Étudiant", "Développeur", "Designer", "Photographe ou vidéaste", "Architecte", "Autre métier"]],
+      LIMIT,
+      ["details", "Contenu", "area", "Vos projets, votre parcours, vos liens"]] },
     design: { title: "Design et marque", text: "Une identité claire, du logo aux réseaux.", fields: [
       ["type", "Type de création", ["Logo", "Carte de visite", "Posts Instagram", "Menu ou affiche", "Étiquette et packaging", "Maquette UI/UX"]],
+      ["logo", "Avez-vous déjà un logo ?", ["Oui", "Non", "À refaire"]],
       LIMIT,
       ["marque", "Nom de la marque", "text"],
       ["details", "Détails", "area", "Les textes, les couleurs, le format, des exemples que vous aimez"]] },
     video: { title: "Montage vidéo", text: "Du format vertical au film de présentation.", fields: [
       ["type", "Type de vidéo", ["Reel ou TikTok", "Publicité", "Motion design", "Film de présentation", "Étalonnage"]],
+      ["duree", "Durée", ["Moins de 30 s", "30 s à 1 min", "1 à 3 min", "Plus de 3 min"]],
+      ["images", "Avez-vous déjà les images ?", ["Oui, toutes", "Une partie", "Non"]],
       LIMIT,
-      ["details", "Détails", "area", "La durée, le style, les images que vous avez déjà"]] },
+      ["details", "Détails", "area", "Le style, la musique, un exemple que vous aimez"]] },
     cyber: { title: "Cybersécurité", text: "Je cherche les failles avant les autres.", fields: [
       ["type", "Type de mission", ["Audit de site", "Sécurisation d'un site", "Conseil et formation"]],
       ["accord", "Le site concerné", ["Il m'appartient", "J'ai l'accord écrit du propriétaire", "Aucun site concerné"]],
+      LIMIT,
       ["details", "Détails", "area", "L'adresse du site, ce qui vous inquiète. N'écrivez aucun mot de passe ici."]] },
-    etudes: { title: "Services éducatifs", text: "De la L1 au M2, et de Ing1 à Ing3.", fields: [
+    etudes: { title: "Services éducatifs", text: "Toutes les filières, de la L1 au doctorat, partout en Algérie.", fields: [
       ["travail", "Type de travail", ["TP", "Résumé de cours", "Cours / Explication", "Mini-projet", "Projet", "Projet de fin d'études (PFE)", "Présentation / Exposé", "Rapport / Mémoire", "Logiciel", "Autre travail"]],
-      ["annee", "Année d'étude", ["L1", "L2", "L3", "M1", "M2", "Ing1", "Ing2", "Ing3"]],
-      ["ecole", "Université ou école", "text"],
-      ["limite", "Date limite", "date"],
+      ["ecole", "Université ou école", "ecole"],
+      ["filiere", "Filière", "filiere"],
+      ["annee", "Année d'étude", "annee"],
+      LIMIT,
+      ["module", "Module", "text"],
       ["details", "Détails", "area", "Le sujet, les consignes, ce qui est déjà fait"]] }
   };
   const servicesEl = $("[data-services]");
@@ -550,24 +558,82 @@
       <div class="choices" role="group" aria-label="${f.title}">${f.fields[0][2].map((c) => `<button type="button" data-order="${kind}" data-choice="${esc(c)}">${c}</button>`).join("")}</div></li>`).join("");
   }
   const orderDialog = makeDialog("modal", "Commande", '<div class="modal-in"></div>');
+  const OTHER = { ecole: "Autre établissement", filiere: "Autre filière" };
+  const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+  const isoDay = (d) => d.toLocaleDateString("en-CA");
+  const longDay = (d) => d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const DELAIS = [["3", "3 jours"], ["7", "1 semaine"], ["14", "2 semaines"], ["30", "1 mois"], ["libre", "Pas pressé"], ["date", "Autre date"]];
+  /* Un choix : texte, ou [valeur, texte, précision] */
+  const pills = (name, list, checked) => `<div class="pills">${list.map((o) => {
+    const [value, text, note] = [].concat(o);
+    return `<label><input type="radio" name="${name}" value="${esc(value)}" required${value === checked ? " checked" : ""}>${esc(text ?? value)}${note ? `<small>${note}</small>` : ""}</label>`;
+  }).join("")}</div>`;
+  const picker = (name, label, groups, other) => `<select name="${name}" aria-label="${label}" required><option value="">Choisir dans la liste</option>${
+    Object.entries(groups).map(([g, list]) => `<optgroup label="${esc(g)}">${list.map((o) => `<option>${esc(o)}</option>`).join("")}</optgroup>`).join("")}<option>${other}</option></select>`;
+  /* data-when="champ=valeur" (ou "champ!=valeur") : visible seulement si la réponse correspond */
+  const when = (rule, inner) => `<div data-when="${esc(rule)}" hidden>${inner}</div>`;
+  const other = (name, label) => `<input name="${name}_autre" aria-label="${label}" placeholder="${label}" required maxlength="120">`;
+  const orderControls = {
+    delai: () => pills("delai", DELAIS.map(([v, t]) => [v, t, Number(v) ? inDays(Number(v)).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) : ""]))
+      + when("delai=date", `<input type="date" name="jour" aria-label="Date souhaitée" required min="${isoDay(new Date())}" max="${isoDay(inDays(730))}">`),
+    ecole: () => pills("ecole", [...ETUDES.proches, ["liste", "Autre"]])
+      + when("ecole=liste", picker("ecole_liste", "Université ou école", ETUDES.ecoles, OTHER.ecole))
+      + when(`ecole_liste=${OTHER.ecole}`, other("ecole", "Nom de votre établissement")),
+    filiere: () => when("ecole=USTO-MB", picker("filiere", "Filière à l'USTO", ETUDES.usto, OTHER.filiere))
+      + when("ecole!=USTO-MB", picker("filiere", "Filière", ETUDES.filieres, OTHER.filiere))
+      + when(`filiere=${OTHER.filiere}`, other("filiere", "Nom de votre filière")),
+    annee: () => pills("cycle", Object.keys(ETUDES.annees))
+      + Object.entries(ETUDES.annees).map(([cycle, list]) => when(`cycle=${cycle}`, pills("annee", list))).join("")
+  };
+  /* Réponses en clair, pour l'email et WhatsApp */
+  const orderAnswer = {
+    delai: (d) => {
+      if (d.delai === "libre") return "Pas pressé";
+      const day = d.delai === "date" ? new Date(`${d.jour}T12:00`) : inDays(Number(d.delai));
+      const left = Math.round((new Date(`${isoDay(day)}T12:00`) - new Date(`${isoDay(new Date())}T12:00`)) / 864e5);
+      return `${longDay(day)} (${left ? `dans ${left} jour${left > 1 ? "s" : ""}` : "aujourd'hui"})`;
+    },
+    ecole: (d) => d.ecole_autre ?? d.ecole_liste ?? d.ecole,
+    filiere: (d) => d.filiere_autre ?? d.filiere,
+    annee: (d) => `${d.cycle}, ${d.annee}`
+  };
   const orderField = ([name, label, type, placeholder = ""], choice) => {
     const id = `f-${name}`;
-    const control = Array.isArray(type)
-      ? `<select id="${id}" name="${name}" required>${type.map((o) => `<option${o === choice ? " selected" : ""}>${o}</option>`).join("")}</select>`
-      : type === "area" ? `<textarea id="${id}" name="${name}" required maxlength="3000" placeholder="${placeholder}"></textarea>`
-        : `<input id="${id}" name="${name}" type="${type}" required maxlength="120" ${type === "date" ? `min="${new Date().toLocaleDateString("en-CA")}"` : ""}>`;
-    return `<div class="field"><label for="${id}">${label}</label>${control}</div>`;
+    if (type === "area" || type === "text") {
+      return `<div class="field"><label for="${id}">${label} <span class="hint">(facultatif)</span></label>${type === "area"
+        ? `<textarea id="${id}" name="${name}" maxlength="3000" placeholder="${placeholder}"></textarea>`
+        : `<input id="${id}" name="${name}" maxlength="120">`}</div>`;
+    }
+    return `<fieldset class="field"${name === "filiere" ? ' data-when="ecole!="' : ""}><legend>${label}</legend>${Array.isArray(type) ? pills(name, type, choice) : orderControls[type]()}</fieldset>`;
   };
+  /* Montre les questions utiles et désactive les autres : une question cachée n'est ni exigée ni envoyée */
+  const syncOrder = (form) => $$("[data-when]", form).forEach((el) => {
+    const [, name, not, value] = el.dataset.when.match(/^(\w+)(!?)=(.*)$/);
+    const now = new FormData(form).get(name);
+    const show = not ? Boolean(now) && now !== value : now === value;
+    el.hidden = !show;
+    $$("input, select", el).forEach((c) => { c.disabled = !show; if (!show && c.type === "radio") c.checked = false; });
+  });
+  /* Reprend l'université, la filière et l'année de la dernière commande */
+  const refill = (form, saved) => Object.entries(saved).forEach(([name, value]) => {
+    syncOrder(form);
+    $$(`[name="${name}"]:enabled`, form).forEach((c) => {
+      if (c.type === "radio") c.checked = c.value === value;
+      else if (c.tagName !== "SELECT" || [...c.options].some((o) => o.value === value)) c.value = value;
+    });
+  });
   function showOrder(kind, choice) {
     if (!accounts.current) { afterLogin = [kind, choice]; return showAuth("login"); }
     const def = ORDER_FORMS[kind];
-    const short = def.fields.filter((f) => f[2] !== "area");
-    const long = def.fields.filter((f) => f[2] === "area");
     $(".modal-in", orderDialog).innerHTML = `<div class="modal-head"><h2>${def.title}</h2>${closeBtn}</div>
-      <form data-kind="${kind}"><div class="two">${short.map((f) => orderField(f, choice)).join("")}</div>${long.map((f) => orderField(f)).join("")}
+      <form data-kind="${kind}">${def.fields.map((f, i) => orderField(f, i ? (f === BUDGET ? BUDGET[2][0] : "") : choice)).join("")}
       <p class="form-msg" role="alert"></p><button class="btn btn-main">Envoyer la commande</button></form>`;
+    const form = $("form", orderDialog);
+    if (kind === "etudes") refill(form, accounts.current.study ?? {});
+    syncOrder(form);
     openDialog(orderDialog);
   }
+  orderDialog.addEventListener("change", (e) => { if (e.target.form) syncOrder(e.target.form); });
   $$("[data-order]").forEach((b) => b.addEventListener("click", () => showOrder(b.dataset.order, b.dataset.choice)));
 
   orderDialog.addEventListener("submit", (e) => {
@@ -579,7 +645,8 @@
     busy(form, async () => {
       const data = Object.fromEntries(new FormData(form));
       const ref = `AH-${randomHex(3).toUpperCase()}`;
-      const lines = def.fields.map(([name, label]) => `${label} : ${data[name]}`).join("\n");
+      const lines = def.fields.map(([name, label, type]) => [label.replace(/ \?$/, ""), (orderAnswer[type]?.(data) ?? data[name]).trim()])
+        .filter(([, answer]) => answer).map(([label, answer]) => `${label} : ${answer}`).join("\n");
       const subject = `Commande ${ref}, ${def.title}`;
       const body = `Client : ${user.name} (${user.email})\n${lines}`;
       const wa = waButton(`Bonjour Adem, voici ma commande ${ref}, ${def.title}.\nNom : ${user.name}\n${lines}`, "Envoyer sur WhatsApp");
@@ -595,6 +662,7 @@
         }
       }
       user.orders = [{ ref, title: def.title, date: Date.now(), lines }, ...(user.orders ?? [])];
+      if (data.ecole) user.study = Object.fromEntries(Object.entries(data).filter(([k]) => /^(ecole|filiere|cycle|annee)/.test(k)));
       accounts.save(user);
       $(".modal-in", orderDialog).innerHTML = `<div class="modal-head"><h2>Marhaba ${esc(user.name)}</h2>${closeBtn}</div>
         ${mail.ready

@@ -36,6 +36,58 @@ window.CONFIG = {
   ai: { endpoint: "" }
 };
 
+/* Commandes éducatives : établissements, filières et années proposés aux étudiants.
+   Pour ajouter un choix, ajoute une ligne entre guillemets. « Autre » reste toujours possible. */
+window.ETUDES = {
+  /* Boutons directs ; tous les autres établissements sont dans la liste */
+  proches: ["USTO-MB", "Oran 1", "Oran 2", "ENP Oran"],
+  ecoles: {
+    "Ouest": ["Université de Tlemcen", "Université de Sidi Bel Abbès", "Université de Mostaganem", "Université de Mascara", "Université de Tiaret", "Université de Saïda", "Université de Chlef", "Aïn Témouchent (Belhadj Bouchaib)", "Relizane (Ahmed Zabana)", "Université de Tissemsilt", "Centre universitaire de Maghnia", "Centre universitaire de Naâma", "Centre universitaire d'El Bayadh"],
+    "Centre": ["USTHB (Bab Ezzouar)", "Université Alger 1", "Université Alger 2", "Université Alger 3", "Université Blida 1", "Université Blida 2", "Université de Boumerdès", "Université de Tizi Ouzou", "Université de Bouira", "Université de Médéa", "Université de Khemis Miliana", "Université de Djelfa", "Centre universitaire de Tipaza"],
+    "Est": ["Université Constantine 1", "Université Constantine 2", "Université Constantine 3", "Université Émir Abdelkader (Constantine)", "Université d'Annaba", "Université Sétif 1", "Université Sétif 2", "Université Batna 1", "Université Batna 2", "Université de Béjaïa", "Université de Jijel", "Université de Skikda", "Université de Guelma", "Université de Tébessa", "Université de Souk Ahras", "Université d'El Tarf", "Université d'Oum El Bouaghi", "Université de Khenchela", "Université de Bordj Bou Arreridj", "Université de M'Sila", "Université de Mila", "Centre universitaire de Barika"],
+    "Sud": ["Université de Biskra", "Université de Ouargla", "Université d'El Oued", "Université de Ghardaïa", "Université de Laghouat", "Université de Béchar", "Université d'Adrar", "Université de Tamanrasset", "Centre universitaire d'Aflou", "Centre universitaire d'Illizi", "Centre universitaire de Tindouf"],
+    "Écoles supérieures": ["ESI Alger (informatique)", "ESI Sidi Bel Abbès (informatique)", "ENP Alger (polytechnique)", "ENP Constantine (polytechnique)", "ENST Alger (technologie)", "ENSTP (travaux publics)", "ENSH Blida (hydraulique)", "ENSMM Annaba (mines et métallurgie)", "ESTI Annaba (technologies industrielles)", "ESG2E Oran (génie électrique et énergétique)", "ESSA Alger (sciences appliquées)", "ESSA Tlemcen (sciences appliquées)", "EPAU Alger (architecture)", "ENSIA (intelligence artificielle)", "ENSB Constantine (biotechnologie)", "ESSB Oran (sciences biologiques)", "ENSA Alger (agronomie)", "ESA Mostaganem (agronomie)", "ESSAIA (agroalimentaire)", "ENSV Alger (vétérinaire)", "ENSSMAL (sciences de la mer)", "École des forêts de Khenchela", "ESC Koléa (commerce)", "EHEC Koléa (commerce)", "ENSM Koléa (management)", "ENSSEA Koléa (statistique et économie)", "ESGEN Koléa (économie numérique)", "ESE Oran (économie)", "ESM Tlemcen (management)", "ESSG Annaba (gestion)", "ESCF Constantine (comptabilité et finances)", "ENSSP (sciences politiques)", "ENSJSI (journalisme)", "INTTIC Oran (télécommunications)", "INPTIC Alger (télécommunications)", "IHFR Oran (météorologie)"],
+    "Écoles normales supérieures": ["ENS Oran", "ENS Mostaganem", "ENS Kouba", "ENS Bouzaréah", "ENS Constantine", "ENS Sétif", "ENSET Skikda", "ENS Bou Saâda", "ENS Laghouat", "ENS Ouargla", "ENS Béchar"],
+    "À distance": ["UFC (formation continue)"]
+  },
+  /* Départements de l'USTO-MB, d'après univ-usto.dz */
+  usto: {
+    "Tronc commun": ["Sciences et technologies (ST)", "Mathématiques et informatique (MI)", "Sciences de la matière (SM)", "Sciences de la nature et de la vie (SNV)"],
+    "Mathématiques et informatique": ["Informatique", "Mathématiques"],
+    "Génie électrique": ["Électronique", "Électrotechnique", "Automatique"],
+    "Génie mécanique": ["Génie mécanique", "Génie maritime", "Mines et métallurgie"],
+    "Architecture et génie civil": ["Architecture", "Génie civil", "Génie de l'eau"],
+    "Chimie": ["Chimie physique", "Chimie des matériaux", "Génie chimique"],
+    "Physique": ["Génie physique", "Technologie des matériaux", "Physique énergétique"],
+    "Sciences de la nature et de la vie": ["Biotechnologie", "Génétique moléculaire appliquée", "Vivant et environnement"],
+    "Instituts": ["Sciences et techniques appliquées (ISTA)", "Éducation physique et sportive (IEPS)"]
+  },
+  /* Domaines nationaux du ministère, pour tous les autres établissements */
+  filieres: {
+    "Mathématiques et informatique (MI)": ["Tronc commun MI", "Informatique", "Mathématiques", "Intelligence artificielle", "Cybersécurité"],
+    "Sciences et technologies (ST)": ["Tronc commun ST", "Génie civil", "Génie mécanique", "Électrotechnique", "Électronique", "Automatique", "Télécommunications", "Électromécanique", "Génie des procédés", "Génie industriel", "Génie biomédical", "Génie maritime", "Hydraulique", "Travaux publics", "Énergies renouvelables", "Hydrocarbures", "Génie minier", "Métallurgie", "Aéronautique", "Hygiène et sécurité industrielle"],
+    "Sciences de la matière (SM)": ["Tronc commun SM", "Physique", "Chimie"],
+    "Nature et vie (SNV)": ["Tronc commun SNV", "Sciences biologiques", "Biotechnologies", "Sciences agronomiques", "Sciences alimentaires", "Écologie et environnement", "Hydrobiologie"],
+    "Terre et univers (STU)": ["Géologie", "Géophysique", "Géographie et aménagement"],
+    "Santé": ["Médecine", "Pharmacie", "Médecine dentaire", "Sciences vétérinaires"],
+    "Économie et gestion (SEGC)": ["Tronc commun SEGC", "Sciences économiques", "Sciences commerciales", "Sciences de gestion", "Finance et comptabilité"],
+    "Droit et sciences politiques": ["Droit", "Sciences politiques"],
+    "Langues": ["Langue française", "Langue anglaise", "Langue espagnole", "Langue allemande", "Langue et littérature arabes", "Langue et culture amazighes", "Traduction"],
+    "Sciences humaines et sociales": ["Psychologie", "Sociologie", "Philosophie", "Histoire", "Information et communication", "Bibliothéconomie", "Sciences de l'éducation", "Orthophonie", "Sciences islamiques"],
+    "Architecture et urbanisme": ["Architecture", "Urbanisme"],
+    "Arts et sport": ["Arts", "Sciences du sport (STAPS)"]
+  },
+  annees: {
+    "Licence": ["L1", "L2", "L3"],
+    "Master": ["M1", "M2"],
+    "Ingénieur": ["Ing1", "Ing2", "Ing3", "Ing4", "Ing5"],
+    "Prépa": ["1re année", "2e année"],
+    "Santé": ["1re année", "2e année", "3e année", "4e année", "5e année", "6e année", "7e année", "Résidanat"],
+    "ENS": ["1re année", "2e année", "3e année", "4e année", "5e année"],
+    "Doctorat": ["1re année", "2e année", "3e année", "4e année et plus"]
+  }
+};
+
 /* Projets affichés sur l'accueil et dans portfolio-standard.html?projet=<id>.
    category : "web" | "design" | "video" (plusieurs possibles, séparées par un espace)
    image    : optionnel, remplace l'illustration intégrée ("assets/mon-projet.jpg")
