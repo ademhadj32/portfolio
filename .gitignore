@@ -7,3 +7,6 @@ assets/videos/zianides-3d.*
 # Fichiers locaux
 .claude/
 .env
+
+# Posts et vidéo Instagram, à publier à la main
+instagram/
