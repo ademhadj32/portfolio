@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Front de Mer, vêtements dessinés à Oran</title>
+  <meta name="description" content="Boutique de démonstration conçue par Adem Hadj : catalogue filtrable, couleurs en direct, panier et commande.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <!-- Textures partagées par tous les vêtements -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <filter id="cloth" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9 .55" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .5 0 0 0 -.12"/><feComposite in2="SourceAlpha" operator="in" result="n"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="n"/></feMerge></filter>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
+    <linearGradient id="light" x1="0" x2="1" y1="0" y2=".35"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>
+  </defs></svg>
+
+  <p class="notice">Boutique de démonstration, aucune commande réelle. <a href="../index.html#projets">Retour au portfolio d'Adem</a></p>
+  <header class="top">
+    <a class="brand" href="#haut">Front de Mer</a>
+    <nav aria-label="Rayons"><a href="#collection" data-go="haut">Hauts</a><a href="#collection" data-go="bas">Bas</a><a href="#collection" data-go="accessoire">Accessoires</a></nav>
+    <button class="bag" type="button" data-cart>Panier <b data-count>0</b></button>
+  </header>
+
+  <main>
+    <section class="hero" id="haut">
+      <div class="hero-text">
+        <h1>Des vêtements pour marcher jusqu'à la mer</h1>
+        <p>Coton épais, coupes droites, six couleurs prises sur le port. Dessinés à Oran.</p>
+        <div class="swatches" data-hero-colors role="group" aria-label="Couleur du sweat"></div>
+        <div class="hero-buy"><button class="btn" type="button" data-hero-open>Choisir ma taille</button><span data-hero-price></span></div>
+      </div>
+      <div class="hero-art" data-hero-art></div>
+    </section>
+
+    <section class="collection" id="collection">
+      <div class="bar">
+        <h2>La collection</h2>
+        <div class="tools">
+          <div class="tabs" role="group" aria-label="Filtrer"></div>
+          <label class="search"><span class="sr">Rechercher</span><input type="search" placeholder="Rechercher" data-search></label>
+          <label><span class="sr">Trier</span><select data-sort><option value="">Notre sélection</option><option value="up">Prix croissant</option><option value="down">Prix décroissant</option></select></label>
+        </div>
+      </div>
+      <div class="grid" aria-live="polite"></div>
+    </section>
+
+    <section class="facts">
+      <div><h3>Livraison dans les 69 wilayas</h3><p>600 DA, offerte dès 12 000 DA d'achat.</p></div>
+      <div><h3>Paiement à la livraison</h3><p>Vous payez quand le colis est entre vos mains.</p></div>
+      <div><h3>Échange sous 14 jours</h3><p>Une taille ne va pas ? On l'échange.</p></div>
+    </section>
+  </main>
+  <footer><span class="brand">Front de Mer</span><p>Marque fictive. Design et développement : <a href="../index.html">Adem Hadj</a></p></footer>
+
+  <dialog class="sheet" id="product" aria-label="Produit"></dialog>
+  <dialog class="drawer" id="cart" aria-label="Panier"></dialog>
+  <p class="toast" role="status"></p>
+</body>
+</html>

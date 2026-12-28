@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design et logos, Adem Hadj</title>
+  <meta name="description" content="Logos, cartes de visite et menus dessinés par Adem Hadj.">
+  <meta property="og:title" content="Design et logos, Adem Hadj">
+  <meta property="og:description" content="Logos, cartes de visite et menus dessinés par Adem Hadj.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <!-- Applique le thème enregistré avant le premier affichage -->
+  <script>(function(r){try{r.dataset.theme=localStorage.adem_theme==='light'?'light':'dark';}catch(e){}})(document.documentElement)</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Syne:wght@600..800&display=swap">
+  <link rel="stylesheet" href="index.css">
+  <!-- Animations. Sans connexion au CDN, le site reste entièrement utilisable. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" integrity="sha384-eD5ubmuCcvTdCADWuSchJYE7wcj2nzNr0itbrh6w/KJyBiltSZ8w3VFRBSWu5YQ8" crossorigin="anonymous"></script>
+  <script defer src="config.js"></script>
+  <script defer src="assistant.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body data-page="design">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a class="logo" href="index.html" aria-label="Adem, accueil" data-magnetic>Adem<span>.</span></a>
+      <nav class="nav-links" id="menu" aria-label="Navigation principale">
+        <a href="index.html#accueil">Accueil</a>
+        <a href="index.html#expertises">Expertises</a>
+        <a href="index.html#projets">Projets</a>
+        <a href="index.html#services">Services</a>
+        <a href="cv.html">CV</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="icon-btn theme-btn" type="button" data-theme-toggle data-magnetic aria-label="Changer de thème"><i data-icon="sun"></i><i data-icon="moon"></i></button>
+        <div class="account" data-account></div>
+        <button class="icon-btn burger" type="button" aria-label="Menu" aria-controls="menu" aria-expanded="false"><i></i><i></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenu" class="wrap">
+    <div class="page-head"><a class="btn" href="index.html#projets" data-magnetic><i data-icon="back"></i>Retour</a>
+      <h1 data-split>Design &amp; logos</h1>
+      <p>Cliquez sur une création pour l'ouvrir en grand et zoomer dans les détails. Les cartes se retournent au survol.</p>
+    </div>
+    <!-- Les créations viennent du tableau GALLERY dans script.js -->
+    <section class="gallery-block" id="packaging"><h2>Packaging</h2><div class="gallery" data-gallery="packaging"></div></section>
+    <section class="gallery-block" id="logos"><h2>Logos</h2><div class="gallery" data-gallery="logos"></div></section>
+    <section class="gallery-block" id="cards"><h2>Cartes de visite</h2><div class="gallery is-cards" data-gallery="cards"></div></section>
+    <section class="gallery-block" id="fruits"><h2>Posts Fruit's Kingdom</h2><div class="gallery" data-gallery="fruits"></div></section>
+    <section class="gallery-block" id="clothes"><h2>Posts vêtements</h2><div class="gallery" data-gallery="clothes"></div></section>
+    <section class="gallery-block" id="menus"><h2>Affiches et menus</h2><div class="gallery" data-gallery="menus"></div></section>
+  </main>
+  <footer class="wrap page-foot">
+    <a class="btn btn-main" href="index.html#contact" data-magnetic>Parler d'un projet</a>
+    <div class="socials"><a class="icon-btn" data-magnetic data-link="github" href="https://github.com/ademhadj32" target="_blank" rel="noopener" aria-label="GitHub"><i data-icon="github"></i></a>
+            <a class="icon-btn" data-magnetic data-link="linkedin" href="#" target="_blank" rel="noopener" aria-label="LinkedIn"><i data-icon="linkedin"></i></a>
+            <a class="icon-btn" data-magnetic data-link="instagram" href="https://www.instagram.com/adem__hdj/" target="_blank" rel="noopener" aria-label="Instagram"><i data-icon="instagram"></i></a>
+            <a class="icon-btn" data-magnetic data-link="facebook" href="https://www.facebook.com/ademhadj40" target="_blank" rel="noopener" aria-label="Facebook"><i data-icon="facebook"></i></a></div>
+  </footer>
+</body>
+</html>

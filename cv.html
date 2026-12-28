@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CV, Adem Hadj</title>
+  <meta name="description" content="CV d'Adem Hadj Abderrahmane, étudiant ingénieur en cybersécurité à l'USTO-MB, Oran.">
+  <meta property="og:title" content="CV, Adem Hadj">
+  <meta property="og:description" content="CV d'Adem Hadj Abderrahmane, étudiant ingénieur en cybersécurité à l'USTO-MB, Oran.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <!-- Applique le thème enregistré avant le premier affichage -->
+  <script>(function(r){try{r.dataset.theme=localStorage.adem_theme==='light'?'light':'dark';}catch(e){}})(document.documentElement)</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Syne:wght@600..800&display=swap">
+  <link rel="preload" as="image" href="assets/adem.webp">
+  <link rel="stylesheet" href="index.css">
+  <!-- Animations. Sans connexion au CDN, le site reste entièrement utilisable. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" integrity="sha384-eD5ubmuCcvTdCADWuSchJYE7wcj2nzNr0itbrh6w/KJyBiltSZ8w3VFRBSWu5YQ8" crossorigin="anonymous"></script>
+  <script defer src="config.js"></script>
+  <script defer src="assistant.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body data-page="cv">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a class="logo" href="index.html" aria-label="Adem, accueil" data-magnetic>Adem<span>.</span></a>
+      <nav class="nav-links" id="menu" aria-label="Navigation principale">
+        <a href="index.html#accueil">Accueil</a>
+        <a href="index.html#expertises">Expertises</a>
+        <a href="index.html#projets">Projets</a>
+        <a href="index.html#services">Services</a>
+        <a href="cv.html" aria-current="page">CV</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="icon-btn theme-btn" type="button" data-theme-toggle data-magnetic aria-label="Changer de thème"><i data-icon="sun"></i><i data-icon="moon"></i></button>
+        <div class="account" data-account></div>
+        <button class="icon-btn burger" type="button" aria-label="Menu" aria-controls="menu" aria-expanded="false"><i></i><i></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenu" class="wrap cv" data-cv>
+    <div class="cv-head">
+      <div class="cv-id">
+        <h1 data-split>Adem Hadj Abderrahmane</h1>
+        <p class="cv-role">Étudiant ingénieur en cybersécurité, 5e année</p>
+        <p>Je m'intéresse surtout à la sécurité des applications et du web : authentification, sessions et API. Je conçois aussi des sites, des applications et des identités visuelles.</p>
+        <p class="cv-seek">Je cherche un stage en cybersécurité ou un projet de fin d'études (PFE).</p>
+        <div class="cv-actions"><a class="btn btn-main" href="index.html#contact" data-magnetic>Me contacter</a><div data-wa="cv"></div><a class="btn" href="assets/cv-adem-hadj.pdf" target="_blank" type="application/pdf" data-magnetic>Voir le CV en PDF</a></div>
+      </div>
+      <!-- Image de fond : pas de « Enregistrer l'image » sur la photo -->
+      <div class="cv-photo" role="img" aria-label="Portrait d'Adem Hadj Abderrahmane"></div>
+    </div>
+
+    <section class="cv-row"><h2>Formation</h2>
+      <div><h3>Ingénierie en cybersécurité</h3>
+        <p>Université des sciences et de la technologie d'Oran Mohamed-Boudiaf (USTO-MB), faculté des mathématiques et informatique.</p>
+        <p class="cv-tech">5e année, diplôme prévu en 2027</p></div>
+    </section>
+    <section class="cv-row"><h2>Projets de sécurité</h2>
+        <ul class="cv-list">
+          <li><h3>SQLi Sec Lab</h3><p>Laboratoire pédagogique réalisé en binôme : 20 scénarios de vulnérabilités, chacun en version vulnérable puis corrigée.</p><p class="cv-tech">PHP, MySQL, SQLite, Docker</p><a class="link" href="https://github.com/ademhadj32/sqli-sec-lab-adem-taher-" target="_blank" rel="noopener">Voir le code<span class="sr-only"> : SQLi Sec Lab</span></a></li>
+          <li><h3>SENTINEL-TRACK</h3><p>Gestion des présences avec authentification, contrôle d'accès, code OTP, journaux d'audit et vérification GPS.</p><p class="cv-tech">Authentification, OTP, audit</p></li>
+          <li><h3>Raspberry Pi Gateway Hardening</h3><p>Sécurisation d'une passerelle IoT : SSH, comptes dédiés et analyse de l'exposition réseau, en laboratoire autorisé.</p><p class="cv-tech">Linux, SSH, Mosquitto, MQTT</p></li>
+          <li><h3>SensorHub</h3><p>Plateforme de capteurs ESP32, avec serveur, base de données et tableau de bord.</p><p class="cv-tech">Node.js, Express, SQLite, React</p><a class="link" href="https://github.com/ademhadj32/sensorhub" target="_blank" rel="noopener">Voir le code<span class="sr-only"> : SensorHub</span></a></li>
+          <li><h3>DevOps et Git Lab</h3><p>Application conteneurisée avec intégration continue, en binôme.</p><p class="cv-tech">Flask, Redis, Docker, GitHub Actions</p><a class="link" href="https://github.com/ademhadj32/devops-adem-binome" target="_blank" rel="noopener">Voir le code<span class="sr-only"> : DevOps et Git Lab</span></a></li>
+        </ul>
+    </section>
+    <section class="cv-row"><h2>Web et design</h2>
+        <ul class="cv-list">
+          <li><h3>Résidence Les Zianides</h3><p>Visite immobilière en 3D. Maquette de démonstration, site non officiel.</p><p class="cv-tech">JavaScript, 3D</p><a class="link" href="portfolio-standard.html?projet=residence">Voir le projet<span class="sr-only"> : Résidence Les Zianides</span></a></li>
+          <li><h3>Manabir Al-Iman</h3><p>Le Coran en deux langues, avec lecture audio synchronisée.</p><p class="cv-tech">HTML, CSS, JavaScript</p><a class="link" href="portfolio-standard.html?projet=coran">Voir le projet<span class="sr-only"> : Manabir Al-Iman</span></a></li>
+          <li><h3>Sahla</h3><p>Projet d'application : une marketplace mobile pour l'Algérie.</p><p class="cv-tech">Conception, UI/UX</p><a class="link" href="portfolio-standard.html?projet=sahla">Voir le projet<span class="sr-only"> : Sahla</span></a></li>
+          <li><h3>Logos et posts Instagram</h3><p>Identités et visuels, dont Safi, HISN et Fruit's Kingdom.</p><p class="cv-tech">Figma, Photoshop, Illustrator</p><a class="link" href="project-design.html">Voir les créations<span class="sr-only"> : Logos et posts Instagram</span></a></li>
+        </ul>
+    </section>
+    <section class="cv-row"><h2>Compétences</h2>
+      <dl class="cv-skills">
+        <div><dt>Sécurité</dt><dd>Sécurité web et applicative, réseaux, IoT, Linux</dd></div>
+        <div><dt>Développement</dt><dd>Python, FastAPI, Node, React, Vue, Flutter, HTML, CSS, JavaScript</dd></div>
+        <div><dt>Outils</dt><dd>Git, Docker, MQTT</dd></div>
+        <div><dt>Design et vidéo</dt><dd>Figma, Photoshop, Illustrator, Premiere Pro, After Effects</dd></div>
+      </dl>
+    </section>
+    <section class="cv-row"><h2>Informations</h2>
+      <dl class="cv-skills">
+        <div><dt>Ville</dt><dd>Oran, Algérie</dd></div>
+        <div><dt>Langues</dt><dd>Français, darija algérienne</dd></div>
+        <div><dt>Profils</dt><dd><a class="link" data-link="linkedin" href="#" target="_blank" rel="noopener">LinkedIn</a> et <a class="link" data-link="github" href="https://github.com/ademhadj32" target="_blank" rel="noopener">GitHub</a></dd></div>
+      </dl>
+    </section>
+  </main>
+  <footer class="wrap page-foot">
+    <a class="btn btn-main" href="index.html#contact" data-magnetic>Parler d'un projet</a>
+    <div class="socials"><a class="icon-btn" data-magnetic data-link="github" href="https://github.com/ademhadj32" target="_blank" rel="noopener" aria-label="GitHub"><i data-icon="github"></i></a>
+            <a class="icon-btn" data-magnetic data-link="linkedin" href="#" target="_blank" rel="noopener" aria-label="LinkedIn"><i data-icon="linkedin"></i></a>
+            <a class="icon-btn" data-magnetic data-link="instagram" href="https://www.instagram.com/adem__hdj/" target="_blank" rel="noopener" aria-label="Instagram"><i data-icon="instagram"></i></a>
+            <a class="icon-btn" data-magnetic data-link="facebook" href="https://www.facebook.com/ademhadj40" target="_blank" rel="noopener" aria-label="Facebook"><i data-icon="facebook"></i></a></div>
+  </footer>
+</body>
+</html>

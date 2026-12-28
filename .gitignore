@@ -1,0 +1,9 @@
+# Vidéos préparées mais non utilisées par le site
+assets/videos/couleurs.*
+assets/videos/terminal.*
+assets/videos/buste.*
+assets/videos/zianides-3d.*
+
+# Fichiers locaux
+.claude/
+.env

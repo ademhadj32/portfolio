@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adem Hadj, cybersécurité, web, design et vidéo</title>
+  <meta name="description" content="Adem Hadj, étudiant ingénieur en cybersécurité, développeur web et mobile, designer UI/UX et monteur vidéo. Disponible en télétravail international.">
+  <meta property="og:title" content="Adem Hadj, cybersécurité, web, design et vidéo">
+  <meta property="og:description" content="Adem Hadj, étudiant ingénieur en cybersécurité, développeur web et mobile, designer UI/UX et monteur vidéo. Disponible en télétravail international.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <!-- Applique le thème enregistré avant le premier affichage -->
+  <script>(function(r){try{r.dataset.theme=localStorage.adem_theme==='light'?'light':'dark';if(!sessionStorage.adem_intro&&!matchMedia('(prefers-reduced-motion: reduce)').matches){r.classList.add('play-intro')}}catch(e){}})(document.documentElement)</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Syne:wght@600..800&display=swap">
+  <link rel="stylesheet" href="index.css">
+  <!-- Animations. Sans connexion au CDN, le site reste entièrement utilisable. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" integrity="sha384-eD5ubmuCcvTdCADWuSchJYE7wcj2nzNr0itbrh6w/KJyBiltSZ8w3VFRBSWu5YQ8" crossorigin="anonymous"></script>
+  <script defer src="config.js"></script>
+  <script defer src="activite.js"></script>
+  <script defer src="assistant.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <div class="intro" aria-hidden="true"><p>Marhaba</p></div>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a class="logo" href="index.html" aria-label="Adem, accueil" data-magnetic>Adem<span>.</span></a>
+      <nav class="nav-links" id="menu" aria-label="Navigation principale">
+        <a href="#accueil">Accueil</a>
+        <a href="#expertises">Expertises</a>
+        <a href="#projets">Projets</a>
+        <a href="#services">Services</a>
+        <a href="cv.html">CV</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="icon-btn theme-btn" type="button" data-theme-toggle data-magnetic aria-label="Changer de thème"><i data-icon="sun"></i><i data-icon="moon"></i></button>
+        <div class="account" data-account></div>
+        <button class="icon-btn burger" type="button" aria-label="Menu" aria-controls="menu" aria-expanded="false"><i></i><i></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenu">
+    <!-- Accueil -->
+    <section class="hero wrap" id="accueil">
+      <div class="hero-text">
+        <p class="status"><i></i>Disponibilité immédiate</p>
+        <h1>
+          <span class="sr-only">Adem Hadj : étudiant ingénieur en cybersécurité, développeur web et app, designer UI/UX et monteur vidéo</span>
+          <span class="is-long" aria-hidden="true"><span class="typed">Étudiant ingénieur en cybersécurité</span><span class="caret"></span></span>
+        </h1>
+        <p>Je construis des sites et des applications, je les sécurise, puis je leur donne une image. Un seul interlocuteur, du code au montage final.</p>
+        <div class="hero-actions">
+          <a class="btn btn-main" href="#projets" data-magnetic>Voir mon travail</a>
+          <a class="btn" href="cv.html" data-magnetic>Voir mon CV</a>
+          <div class="socials">
+            <a class="icon-btn" data-magnetic data-link="github" href="https://github.com/ademhadj32" target="_blank" rel="noopener" aria-label="GitHub"><i data-icon="github"></i></a>
+            <a class="icon-btn" data-magnetic data-link="linkedin" href="#" target="_blank" rel="noopener" aria-label="LinkedIn"><i data-icon="linkedin"></i></a>
+            <a class="icon-btn" data-magnetic data-link="instagram" href="https://www.instagram.com/adem__hdj/" target="_blank" rel="noopener" aria-label="Instagram"><i data-icon="instagram"></i></a>
+            <a class="icon-btn" data-magnetic data-link="facebook" href="https://www.facebook.com/ademhadj40" target="_blank" rel="noopener" aria-label="Facebook"><i data-icon="facebook"></i></a>
+          </div>
+        </div>
+      </div>
+      <!-- Portrait : buste 3D dessiné en caractères, ou ta photo (config.js) -->
+      <div class="bust" aria-hidden="true">
+        <canvas></canvas>
+        <p class="badge"><i data-icon="code"></i>Code</p>
+        <p class="badge"><i data-icon="pen"></i>Design</p>
+        <p class="badge"><i data-icon="film"></i>Vidéo</p>
+      </div>
+      <div class="band" aria-hidden="true"><span>Adem Hadj</span><span>Adem Hadj</span><span>Adem Hadj</span></div>
+    </section>
+
+    <!-- Chiffres : calculés depuis activite.js (vrais commits GitHub) -->
+    <section class="section wrap stats" aria-label="En chiffres">
+      <p><b data-count="commits">68</b> commits en <b data-count="days">20</b> jours de code, et <b data-count="projects">6</b> projets à voir sur GitHub.</p>
+    </section>
+
+    <!-- Carrés d'activité : vrais commits GitHub (activite.js, mis à jour par outils/activite.mjs) -->
+    <section class="section wrap" id="activite" style="padding-top:0">
+      <div class="section-head">
+        <h2 data-split>Quand je code, et en quoi</h2>
+        <p>Chaque carré est un jour, plus sa couleur est vive, plus j'ai travaillé. Choisissez un projet pour voir ses dates et ses langages.</p>
+      </div>
+      <div data-activity></div>
+    </section>
+
+    <!-- Expertises -->
+    <section class="section wrap" id="expertises" style="padding-top:0">
+      <div class="section-head">
+        <h2 data-split>Quatre métiers, une seule personne</h2>
+        <p>Votre projet ne passe pas de main en main. La personne qui dessine l'écran est aussi celle qui le code et qui le protège.</p>
+      </div>
+      <div class="bento">
+        <article class="cell cell-dev">
+          <div class="cell-copy">
+            <h3>Développement</h3>
+            <p>Sites, tableaux de bord et applications mobiles, de la première maquette à la mise en ligne.</p>
+            <ul class="tags"><li>HTML, CSS, JS</li><li>React et Vue</li><li>Python et Node</li><li>Flutter</li></ul>
+          </div>
+          <div class="editor" aria-hidden="true">
+            <div class="editor-bar"><b>projet.js</b><span>style.css</span></div>
+            <pre data-code></pre>
+          </div>
+        </article>
+        <article class="cell cell-cyber">
+          <div class="cell-copy">
+            <h3>Cybersécurité</h3>
+            <p>Je cherche les failles avant les autres. Passez sur le message pour le déchiffrer.</p>
+          </div>
+          <p class="cipher" data-cipher="Indice : tapez « hack » n'importe où sur cette page."></p>
+        </article>
+        <article class="cell cell-design">
+          <div class="cell-copy">
+            <h3>Design UI/UX et marques</h3>
+            <p>Interfaces, logos, cartes de visite et menus. Tirez sur les points pour redessiner la lettre.</p>
+            <ul class="tags"><li>Figma</li><li>Photoshop</li><li>Illustrator</li></ul>
+          </div>
+          <svg class="vector" viewBox="0 0 400 200" aria-hidden="true"></svg>
+        </article>
+        <article class="cell cell-video">
+          <div class="cell-copy">
+            <h3>Édition vidéo</h3>
+            <p>Montage, motion design et étalonnage, du format vertical au film de présentation.</p>
+            <ul class="tags"><li>Premiere Pro</li><li>After Effects</li><li>Motion design</li><li>Color grading</li></ul>
+          </div>
+          <div class="timeline" aria-hidden="true">
+            <output>00:00:00</output>
+            <div class="track fx"><i style="--w:2"></i><i style="--w:5"></i><i style="--w:3"></i></div>
+            <div class="track"><i style="--w:3"></i><i style="--w:4"></i><i style="--w:2"></i><i style="--w:5"></i></div>
+            <div class="track audio"><i style="--w:6"></i><i style="--w:4"></i></div>
+            <div class="playhead"></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Vitrine des sites et applications : contenu dans config.js -->
+    <section class="section" id="projets" style="padding-top:0">
+      <div class="wrap projects-top"><h2 data-split>Sites et applications</h2></div>
+      <div class="wrap show" data-show data-projects="web"></div>
+      <noscript><p class="wrap">Activez JavaScript pour voir les projets, ou ouvrez <a class="link" href="project-design.html">Design et logos</a>.</p></noscript>
+    </section>
+
+    <!-- Logos et posts : trois bandes en sens opposés, un seul bouton pause -->
+    <section class="section" id="design" style="padding-top:0">
+      <div class="wrap projects-top"><h2 data-split>Logos et posts</h2><div class="reel-tools"><a class="btn" href="project-design.html" data-magnetic>Voir tous les designs</a><button class="btn" type="button" data-reel-toggle>Mettre en pause</button></div></div>
+      <div class="bands">
+        <div id="logos" data-band="logos"><h3 class="wrap">Logos</h3><div class="reel" data-reel><div class="reel-track"></div></div></div>
+        <div id="posts" data-band="fruits"><h3 class="wrap">Posts Fruit's Kingdom</h3><div class="reel" data-reel><div class="reel-track"></div></div></div>
+        <div id="vetements" data-band="clothes"><h3 class="wrap">Posts vêtements</h3><div class="reel" data-reel><div class="reel-track"></div></div></div>
+      </div>
+    </section>
+
+    <!-- Services -->
+    <section class="section wrap" id="services" style="padding-top:0">
+      <div class="section-head">
+        <h2 data-split>Commander un service</h2>
+        <p>Touchez ce qu'il vous faut, décrivez votre besoin en deux minutes, et je reviens vers vous avec une proposition.</p>
+      </div>
+      <ul class="services" data-services></ul>
+      <noscript><p>Activez JavaScript pour commander, ou écrivez-moi avec le formulaire de contact.</p></noscript>
+      <div class="services-note"><p>Commandez avec un compte pour retrouver vos demandes, ou écrivez-moi directement.</p><div data-wa></div></div>
+    </section>
+
+    <!-- Contact -->
+    <section class="contact" id="contact">
+      <div class="wrap">
+        <h2 data-split>Parlons de votre projet</h2>
+        <div class="contact-grid">
+          <form data-contact>
+            <div class="field"><label for="c-name">Nom</label><input id="c-name" name="name" autocomplete="name" required maxlength="80"></div>
+            <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
+            <div class="field full"><label for="c-service">Service</label>
+              <select id="c-service" name="service" required>
+                <option>Site web</option><option>Application</option><option>Création de portfolio</option><option>Design et marque</option><option>Montage vidéo</option><option>Cybersécurité</option><option>Services éducatifs</option><option>Autre demande</option>
+              </select></div>
+            <div class="field full"><label for="c-msg">Message</label><textarea id="c-msg" name="message" required maxlength="3000" placeholder="Votre projet, vos délais, vos questions"></textarea></div>
+            <div class="form-end"><button class="btn btn-main" data-magnetic>Envoyer le message</button><p class="form-msg" role="status"></p></div>
+          </form>
+          <div class="contact-info">
+            <dl>
+              <div><dt>Email</dt><dd><a href="mailto:ademhadj40@gmail.com">ademhadj40@gmail.com</a></dd></div>
+              <div><dt>Téléphone</dt><dd><a href="tel:+213675119743">+213 675 11 97 43</a></dd></div>
+              <div><dt>Localisation</dt><dd>Disponible en télétravail international</dd></div>
+            </dl>
+            <div data-wa></div>
+            <div class="qr"><img src="assets/qr-instagram.svg" width="136" height="136" alt="QR code vers le compte Instagram @adem__hdj"><p>Scannez pour me suivre sur Instagram, <a class="link" style="color:inherit" data-link="instagram" href="https://www.instagram.com/adem__hdj/" target="_blank" rel="noopener">@adem__hdj</a></p></div>
+          </div>
+        </div>
+        <footer class="foot"><p>© <span data-year>2026</span> Adem Hadj Abderrahmane</p><div class="socials"><a class="icon-btn" data-magnetic data-link="github" href="https://github.com/ademhadj32" target="_blank" rel="noopener" aria-label="GitHub"><i data-icon="github"></i></a>
+            <a class="icon-btn" data-magnetic data-link="linkedin" href="#" target="_blank" rel="noopener" aria-label="LinkedIn"><i data-icon="linkedin"></i></a>
+            <a class="icon-btn" data-magnetic data-link="instagram" href="https://www.instagram.com/adem__hdj/" target="_blank" rel="noopener" aria-label="Instagram"><i data-icon="instagram"></i></a>
+            <a class="icon-btn" data-magnetic data-link="facebook" href="https://www.facebook.com/ademhadj40" target="_blank" rel="noopener" aria-label="Facebook"><i data-icon="facebook"></i></a></div></footer>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
