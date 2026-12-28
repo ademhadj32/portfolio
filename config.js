@@ -29,7 +29,7 @@ window.CONFIG = {
 
   /* Emails (codes OTP, commandes, contact) : adresse du script Google outils/emails.gs,
      voir README.md. Vide = aucun code ne part : le site propose WhatsApp à la place. */
-  mail: { endpoint: "" },
+  mail: { endpoint: "https://script.google.com/macros/s/AKfycbwzRZ6RVz0sqwT5saN1W_uYBCefjlkNhZRKCQfLI8Mu0yHCc0RDn4TJpIkWlePWMrxi/exec" },
 
   /* Chatbot : URL du proxy (dossier worker/) qui garde ta clé IA secrète.
      Vide = réponses locales intégrées. */
