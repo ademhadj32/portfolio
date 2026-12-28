@@ -48,9 +48,19 @@ Une clé placée dans le site serait volée. Elle va donc dans un petit proxy :
 
 `ALLOWED_ORIGIN` accepte plusieurs adresses séparées par une virgule, par exemple ton site et `http://localhost:5510` pour tester.
 
+## Espace admin
+
+Page `admin/` (non reliée au site, non indexée). Elle montre les commandes, les visites, les clients et les messages, et propose un prix.
+Elle ne contient aucun secret : le script Google vérifie le mot de passe, puis un code envoyé sur ton Gmail, avant d'envoyer la moindre donnée.
+
+- **Première connexion** : le mot de passe que tu écris devient le tien une fois le code validé.
+- **Mot de passe oublié** : dans l'éditeur Google, lance la fonction `oublierMotDePasse`, puis recommence une première connexion.
+- **Données** : gardées dans les propriétés du script (200 commandes, 600 clients, 100 messages, 90 jours de visites). Les visites sont comptées sans adresse IP ni cookie.
+- **Prix** : `admin/prix.js` calcule avec des heures estimées et ton tarif horaire. Corrige le tableau `HEURES` avec ton expérience.
+
 ## Limite importante : les comptes
 
-Les comptes sont une démonstration côté navigateur. Le mot de passe est haché (PBKDF2 salé) et jamais stocké en clair, mais tout reste sur l'appareil du visiteur : un compte créé sur un téléphone n'existe pas sur un ordinateur, et une personne technique peut contourner l'écran de connexion. Pour de vrais comptes clients, il faut un serveur (Supabase ou Firebase, par exemple).
+Le code reçu par email est vérifié par le script Google. Le mot de passe du client, lui, reste sur son appareil, sous forme d'empreinte (PBKDF2 salé) : un compte créé sur un téléphone n'existe pas sur un ordinateur. Pour des comptes partagés entre appareils, il faut un vrai serveur (Supabase ou Firebase, par exemple).
 
 ## Boutique de démonstration
 

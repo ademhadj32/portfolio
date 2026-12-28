@@ -338,6 +338,21 @@
     signOut() { sessionStorage.removeItem("adem_session"); renderAccount(); toast("Vous êtes déconnecté."); }
   };
 
+  /* Compteur de visites : ni cookie ni adresse IP. Absent en local et sur l'appareil de l'admin */
+  if (mail.ready && location.hostname.endsWith("github.io") && !localStorage.adem_admin) {
+    const file = location.pathname.split("/").pop().replace(".html", "");
+    const page = { cv: "cv", "project-design": "design", "project-web": "web", "portfolio-standard": "projet" }[file] ?? "accueil";
+    const from = document.referrer ? new URL(document.referrer).hostname : "";
+    const day = new Date().toLocaleDateString("en-CA");
+    const first = localStorage.adem_visit !== day;
+    localStorage.adem_visit = day;
+    const user = accounts.current;
+    mail.call("visit", {
+      page, first, mobile: !finePointer, email: user?.email, token: user?.token,
+      from: !from ? "direct" : ["instagram", "facebook", "whatsapp", "linkedin", "github", "google"].find((s) => from.includes(s)) ?? "autre"
+    }).catch(() => {});
+  }
+
   const accountSlot = $("[data-account]");
   function renderAccount() {
     const u = accounts.current;
@@ -362,42 +377,53 @@
   document.addEventListener("click", (e) => { if (!accountSlot.contains(e.target)) setAccountMenu(false); });
   renderAccount();
 
-  const field = (id, label, attrs, ico, extra = "") =>
-    `<div class="field"><label for="${id}">${label}</label><div class="control">${icon(ico)}<input id="${id}" ${attrs}>${extra}</div></div>`;
   const eye = `<button class="eye" type="button" aria-label="Afficher le mot de passe" aria-pressed="false">${icon("eye")}</button>`;
-  const authDialog = makeDialog("modal", "Compte", '<div class="modal-in"></div>');
+  /* Connexion comme un jeu : une question à la fois, et le personnage de l'accueil réagit */
+  const authDialog = makeDialog("studio auth", "Compte", `<div class="studio-in"><div class="studio-main"></div>
+    <div class="auth-face" aria-hidden="true"><p class="says"></p><div class="bust"><canvas></canvas></div></div></div>`);
+  let face = null;         // humeur du personnage, créé à la première ouverture
+  let authAt = 0;          // question affichée
   let pending = null;      // inscription ou connexion en attente du code OTP (mémoire seulement)
   let afterLogin = null;   // commande à rouvrir une fois connecté
+  const say = (text, mood = "") => {
+    const p = $(".says", authDialog);
+    if (p.dataset.text !== text) { p.dataset.text = text; p.textContent = text; typeIn(p); }
+    face?.(mood);
+  };
 
-  const AUTH_VIEWS = {
-    login: () => `<div class="modal-head"><h2>Connexion</h2>${closeBtn}</div>
-      ${afterLogin ? "<p>Connectez-vous pour envoyer votre commande.</p>" : ""}
-      <form data-form="login">
-        ${field("l-email", "Email", 'name="email" type="email" autocomplete="email" required autofocus', "mail")}
-        ${field("l-pass", "Mot de passe", 'name="password" type="password" autocomplete="current-password" required', "lock", eye)}
-        <p class="form-msg" role="alert"></p><button class="btn btn-main">Se connecter</button></form>
-      <p>Pas encore de compte ? <button class="link" type="button" data-view="signup">Créer un compte</button></p>`,
-    signup: () => `<div class="modal-head"><h2>Créer un compte</h2>${closeBtn}</div>
-      <form data-form="signup">
-        ${field("s-name", "Nom", 'name="name" autocomplete="name" required maxlength="60" autofocus', "user")}
-        ${field("s-email", "Email", 'name="email" type="email" autocomplete="email" required maxlength="120"', "mail")}
-        ${field("s-pass", "Mot de passe", 'name="password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="s-hint"', "lock", eye)}
-        <p class="hint" id="s-hint">8 caractères minimum. Le compte est enregistré dans ce navigateur uniquement.</p>
-        <p class="form-msg" role="alert"></p><button class="btn btn-main">Recevoir mon code</button></form>
-      <p>Déjà inscrit ? <button class="link" type="button" data-view="login">Se connecter</button></p>`,
-    otp: () => `<div class="modal-head"><h2>Entrez votre code</h2>${closeBtn}</div>
-      <p>Un code à 6 chiffres a été envoyé à ${esc(pending.email)}. Regardez aussi dans les spams. Il expire dans 10 minutes.</p>
-      <form data-form="otp" class="otp">
-        <div class="field"><label for="o-code">Code à 6 chiffres</label><input id="o-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></div>
-        <p class="form-msg" role="alert"></p><button class="btn btn-main">${pending.login ? "Se connecter" : "Valider mon compte"}</button></form>
-      <p><button class="link" type="button" data-resend>Renvoyer un code</button></p>`
+  const ASK = {
+    name: ["Comment vous appelez-vous ?", 'name="name" autocomplete="name" required maxlength="60" placeholder="Votre nom"', "Marhaba. On fait connaissance ?"],
+    email: ["Quel est votre email ?", 'name="email" type="email" autocomplete="username" required maxlength="120" placeholder="nom@exemple.com"', "Je vous y envoie un code."],
+    password: ["Votre mot de passe ?", 'name="password" type="password" autocomplete="current-password" required', "Je me retourne, je ne regarde pas."],
+    newpass: ["Choisissez un mot de passe", 'name="password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="s-hint"', "Je me retourne, je ne regarde pas."],
+    code: ["Quel est le code reçu ?", 'name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="000000"', "Le code est dans votre boîte mail."]
+  };
+  const AUTH_STEPS = { login: ["email", "password"], signup: ["name", "email", "newpass"], otp: ["code"] };
+  const askStep = (key) => `<section class="step" data-ask="${key}" hidden><h2><label for="a-${key}">${ASK[key][0]}</label></h2>
+    ${key === "code" ? `<p>Un code à 6 chiffres a été envoyé à ${esc(pending.email)}. Regardez aussi dans les spams. Il expire dans 10 minutes.</p>` : ""}
+    <div class="field"><div class="control"><input id="a-${key}" ${ASK[key][1]}>${/pass/.test(key) ? eye : ""}</div></div>
+    ${key === "newpass" ? '<p class="hint" id="s-hint">8 caractères minimum. Votre mot de passe reste dans ce navigateur. Adem voit votre nom, votre email, vos commandes et la date de votre dernière visite.</p>' : ""}</section>`;
+  const authGo = (i) => {
+    authAt = i;
+    const steps = $$(".step", authDialog), step = steps[i];
+    steps.forEach((el, n) => { el.hidden = n !== i; });
+    const form = $("form", authDialog), view = form.dataset.form, total = view === "otp" ? (pending.login ? 3 : 4) : steps.length + 1;
+    const at = view === "otp" ? total : i + 1;
+    $("[data-prev]", authDialog).hidden = !i;
+    $(".studio-bar", authDialog).innerHTML = `${"<i></i>".repeat(total)}<span class="runner"></span>`;
+    $(".studio-bar", authDialog).style.setProperty("--at", at / total);
+    $(".btn-main", form).textContent = view === "otp" ? (pending.login ? "Se connecter" : "Valider mon compte") : i < steps.length - 1 ? "Continuer" : "Recevoir mon code";
+    setMsg($(".form-msg", form), "");
+    const name = $("[name=name]", form)?.value.trim().split(" ")[0];
+    say(step.dataset.ask === "email" && name ? `Enchanté, ${name}.` : ASK[step.dataset.ask][2], /pass/.test(step.dataset.ask) ? "away" : "");
+    $("input", step).focus();
   };
   /* WhatsApp : message prêt à envoyer, sans compte */
   const waLink = (text) => `https://wa.me/${CONFIG.owner.whatsapp}?text=${encodeURIComponent(text)}`;
   const waButton = (text, label = "Écrire sur WhatsApp") => (CONFIG.owner.whatsapp
     ? `<a class="btn btn-wa" href="${esc(waLink(text))}" target="_blank" rel="noopener">${icon("whatsapp")}${label}</a>` : "");
   const waHello = "Bonjour Adem, je viens de votre portfolio et j'ai une question.";
-  const waOrder = ([kind, choice]) => `Bonjour Adem, je viens de votre portfolio. Je suis intéressé(e) par : ${ORDER_FORMS[kind].title}${choice ? `, ${choice}` : ""}.`;
+  const waOrder = ([kind, , , lines]) => `Bonjour Adem, voici ma commande, ${ORDER_FORMS[kind].title}.\n${lines}`;
   $$("[data-wa]").forEach((el) => { el.innerHTML = waButton(el.dataset.wa === "cv" ? "Bonjour Adem, j'ai lu votre CV et je souhaite échanger avec vous." : waHello); });
   /* CV à lire sur place : ni clic droit ni glisser-déposer. L'impression est bloquée dans index.css (15).
      Cela décourage la copie, mais une capture d'écran reste toujours possible. */
@@ -405,12 +431,26 @@
   if (cv) ["contextmenu", "dragstart"].forEach((type) => cv.addEventListener(type, (e) => e.preventDefault()));
 
   function showAuth(view) {
-    $(".modal-in", authDialog).innerHTML = AUTH_VIEWS[view]()
-      + (afterLogin && view !== "otp" && CONFIG.owner.whatsapp ? `<div class="or-wa"><p>Pas envie de créer un compte ?</p>${waButton(waOrder(afterLogin), "Demander sur WhatsApp")}</div>` : "");
+    $(".studio-main", authDialog).innerHTML = `<div class="studio-top"><button class="icon-btn" type="button" data-prev aria-label="Question précédente">${icon("back")}</button><div class="studio-bar" aria-hidden="true"></div>${closeBtn}</div>
+      <form class="studio-form" data-form="${view}" novalidate><div class="studio-stage">${AUTH_STEPS[view].map(askStep).join("")}</div>
+        <div class="studio-foot"><p class="form-msg" role="alert"></p><button class="btn btn-main"></button></div></form>
+      <div class="auth-links">${{
+        login: '<p>Pas encore de compte ? <button class="link" type="button" data-view="signup">Créer un compte</button></p>',
+        signup: '<p>Déjà inscrit ? <button class="link" type="button" data-view="login">Se connecter</button></p>',
+        otp: '<p><button class="link" type="button" data-resend>Renvoyer un code</button></p>'
+      }[view]}${afterLogin && view !== "otp" ? waButton(waOrder(afterLogin), "Commander sur WhatsApp") : ""}</div>`;
     openDialog(authDialog);
-    $("[autofocus]", authDialog)?.focus();
+    face ??= makeBust($(".bust", authDialog));
+    authGo(0);
+    if (view === "otp") { face("yes"); }
+    else if (afterLogin) say("Votre ticket est prêt. Il manque votre nom.");
   }
-  authDialog.addEventListener("close", () => { if (!accounts.current) afterLogin = null; });
+  /* Connexion fermée sans se connecter : on retrouve sa commande telle qu'elle était */
+  authDialog.addEventListener("close", () => {
+    const back = afterLogin;
+    afterLogin = null;
+    if (back) showOrder(back[0], back[1], back[2]);
+  });
 
   const MAIL_ERRORS = {
     ferme: "L'envoi des codes par email n'est pas encore activé. Écrivez-moi sur WhatsApp, je m'occupe de votre demande.",
@@ -428,12 +468,14 @@
     pending.sentAt = Date.now();
     pending.tries = 0;
   }
-  const finishLogin = (name, welcome) => {
+  const finishLogin = async (name, welcome) => {
     const next = afterLogin;
     afterLogin = null;
+    say(`C'est bon. Marhaba ${name.split(" ")[0]} !`, "yes");
+    if (!reduced) await wait(1100);
     authDialog.close();
     toast(welcome ? `Marhaba ${name} ! Votre compte est prêt.` : `Marhaba ${name} !`);
-    if (next) showOrder(...next);
+    if (next) showOrder(next[0], next[1], next[2], true);
   };
 
   const AUTH_ACTIONS = {
@@ -469,20 +511,43 @@
       const known = login && accounts.find(email);
       accounts.save(known ? { ...known, token } : { name, email, salt, hash, token, orders: [] });
       accounts.signIn(email);
-      finishLogin(name, !login);
+      await finishLogin(name, !login);
     }
   };
   authDialog.addEventListener("submit", (e) => {
     e.preventDefault();
     const form = e.target;
     const msg = $(".form-msg", form);
+    const steps = $$(".step", form), input = $("input", steps[authAt]);
     setMsg(msg, "");
+    const oops = (text) => {
+      say(text, "no");
+      if (!reduced) $(".step:not([hidden]) .control", form)?.animate([0, -12, 11, -8, 5, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 420 });
+    };
+    if (!input.validity.valid) {
+      setMsg(msg, { name: "Indiquez votre nom.", email: "Écrivez un email valide, avec un @.", password: "Écrivez votre mot de passe.", newpass: "Il faut au moins 8 caractères.", code: "Le code contient 6 chiffres." }[steps[authAt].dataset.ask], "error");
+      input.focus();
+      return oops("Presque. Regardez encore.");
+    }
+    if (authAt < steps.length - 1) return authGo(authAt + 1);
+    say("Je vérifie.", "wait");
     busy(form, () => AUTH_ACTIONS[form.dataset.form](Object.fromEntries(new FormData(form)), msg)).catch((err) => setMsg(msg,
       err.message === "insecure" ? "Les comptes demandent une connexion sécurisée. Ouvrez le site en https ou sur localhost."
         : MAIL_ERRORS[err.reason] ?? "Le service d'emails ne répond pas. Vérifiez votre connexion et réessayez.", "error"))
-      .then(() => { if (msg.textContent.includes("WhatsApp")) msg.insertAdjacentHTML("beforeend", waButton(afterLogin ? waOrder(afterLogin) : waHello)); });
+      .then(() => { if (msg.textContent.includes("WhatsApp")) msg.insertAdjacentHTML("beforeend", waButton(afterLogin ? waOrder(afterLogin) : waHello));
+        if (!form.isConnected || !msg.classList.contains("is-error")) return;
+        const wrong = /incorrect|Trop d'essais|expiré/.test(msg.textContent);
+        oops(wrong ? "Raté. On réessaie ?" : "Il y a un problème.");
+        if (wrong) { input.value = ""; input.focus(); }
+      });
+  });
+  /* Il se retourne dès qu'on tape un mot de passe, et regarde le code s'écrire */
+  authDialog.addEventListener("input", (e) => {
+    setMsg($(".form-msg", authDialog), "");
+    if (e.target.name === "password") say(e.target.type === "text" ? "Bon, juste un petit coup d'œil." : ASK.password[2], e.target.type === "text" ? "peek" : "away");
   });
   authDialog.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-prev]")) return authGo(authAt - 1);
     const view = e.target.closest("[data-view]");
     if (view) return showAuth(view.dataset.view);
     const eyeBtn = e.target.closest(".eye");
@@ -493,6 +558,7 @@
       eyeBtn.innerHTML = icon(show ? "eyeoff" : "eye");
       eyeBtn.setAttribute("aria-pressed", show);
       eyeBtn.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe");
+      say(show ? "Bon, juste un petit coup d'œil." : ASK.password[2], show ? "peek" : "away");
       return;
     }
     const resend = e.target.closest("[data-resend]");
@@ -507,6 +573,13 @@
   });
 
   /* 7. Commandes et contact ----------------------------------------------------------- */
+  /* La question posée à l'écran, si elle diffère de l'intitulé écrit sur le ticket et dans l'email */
+  const QUESTIONS = {
+    "Type de site": "Quel site voulez-vous ?", "Type d'application": "Quelle application ?", "Budget": "Quel budget avez-vous ?", "Pour quand ?": "C'est pour quand ?",
+    "Style souhaité": "Quel style vous plaît ?", "Votre métier": "Quel est votre métier ?", "Type de création": "Que faut-il créer ?", "Type de vidéo": "Quelle vidéo voulez-vous ?",
+    "Durée": "Elle dure combien de temps ?", "Type de mission": "De quoi avez-vous besoin ?", "Le site concerné": "À qui est le site ?", "Type de travail": "Quel travail avez-vous ?",
+    "Université ou école": "Vous étudiez où ?", "Filière": "Quelle filière ?", "Année d'étude": "En quelle année ?"
+  };
   /* Tous les services. Le premier champ de chaque formulaire donne les boutons affichés sur l'accueil.
      Un champ : [nom, question, choix], ou un type : "text", "area", "delai", "ecole", "filiere", "annee". */
   const BUDGET = ["budget", "Budget", ["À discuter", "Petit budget", "Budget moyen", "Budget important"]];
@@ -568,8 +641,9 @@
     const [value, text, note] = [].concat(o);
     return `<label><input type="radio" name="${name}" value="${esc(value)}" required${value === checked ? " checked" : ""}>${esc(text ?? value)}${note ? `<small>${note}</small>` : ""}</label>`;
   }).join("")}</div>`;
-  const picker = (name, label, groups, other) => `<select name="${name}" aria-label="${label}" required><option value="">Choisir dans la liste</option>${
-    Object.entries(groups).map(([g, list]) => `<optgroup label="${esc(g)}">${list.map((o) => `<option>${esc(o)}</option>`).join("")}</optgroup>`).join("")}<option>${other}</option></select>`;
+  /* Longue liste : on tape quelques lettres, les réponses se filtrent */
+  const picker = (name, label, groups, other) => `<div class="finder"><input type="search" aria-label="Chercher : ${label}" placeholder="Tapez quelques lettres" autocomplete="off">
+    <div class="found">${Object.entries(groups).map(([g, list]) => `<div><h3>${esc(g)}</h3>${pills(name, list)}</div>`).join("")}</div>${pills(name, [other])}</div>`;
   /* data-when="champ=valeur" (ou "champ!=valeur") : visible seulement si la réponse correspond */
   const when = (rule, inner) => `<div data-when="${esc(rule)}" hidden>${inner}</div>`;
   const other = (name, label) => `<input name="${name}_autre" aria-label="${label}" placeholder="${label}" required maxlength="120">`;
@@ -597,15 +671,12 @@
     filiere: (d) => d.filiere_autre ?? d.filiere,
     annee: (d) => `${d.cycle}, ${d.annee}`
   };
-  const orderField = ([name, label, type, placeholder = ""], choice) => {
-    const id = `f-${name}`;
-    if (type === "area" || type === "text") {
-      return `<div class="field"><label for="${id}">${label} <span class="hint">(facultatif)</span></label>${type === "area"
-        ? `<textarea id="${id}" name="${name}" maxlength="3000" placeholder="${placeholder}"></textarea>`
-        : `<input id="${id}" name="${name}" maxlength="120">`}</div>`;
-    }
-    return `<fieldset class="field"${name === "filiere" ? ' data-when="ecole!="' : ""}><legend>${label}</legend>${Array.isArray(type) ? pills(name, type, choice) : orderControls[type]()}</fieldset>`;
-  };
+  const isText = (type) => type === "area" || type === "text";
+  const orderField = ([name, label, type, placeholder = ""]) => (isText(type)
+    ? `<div class="field"><label for="f-${name}">${label} <span class="hint">(facultatif)</span></label>${type === "area"
+      ? `<textarea id="f-${name}" name="${name}" maxlength="3000" placeholder="${placeholder}"></textarea>`
+      : `<input id="f-${name}" name="${name}" maxlength="120">`}</div>`
+    : `<fieldset class="field"><legend><h2 tabindex="-1">${QUESTIONS[label] ?? label}</h2></legend>${Array.isArray(type) ? pills(name, type) : orderControls[type]()}</fieldset>`);
   /* Montre les questions utiles et désactive les autres : une question cachée n'est ni exigée ni envoyée */
   const syncOrder = (form) => $$("[data-when]", form).forEach((el) => {
     const [, name, not, value] = el.dataset.when.match(/^(\w+)(!?)=(.*)$/);
@@ -622,38 +693,179 @@
       else if (c.tagName !== "SELECT" || [...c.options].some((o) => o.value === value)) c.value = value;
     });
   });
-  function showOrder(kind, choice) {
-    if (!accounts.current) { afterLogin = [kind, choice]; return showAuth("login"); }
+  /* Écran de commande : une question à la fois, et un ticket qui se remplit à côté */
+  const studio = makeDialog("studio", "Commande", '<div class="studio-in"></div>');
+  const drafts = {}; // réponses gardées si l'écran est fermé avant l'envoi
+  let flow = null;   // { kind, def, ref, form, steps, i }
+  const formData = (form) => Object.fromEntries(new FormData(form));
+  const stepDone = (step) => $$("input, textarea", step).every((c) => c.disabled || c.validity.valid);
+  const answersOf = ({ def, form, steps }) => {
+    const data = formData(form);
+    return def.fields.map(([name, label, type], i) => {
+      const done = isText(type) || stepDone(steps[i]);
+      return { label: label.replace(/ \?$/, ""), text: isText(type), answer: done ? (orderAnswer[type]?.(data) ?? data[name] ?? "").trim() : "", step: Math.min(i, steps.length - 1) };
+    });
+  };
+  const linesOf = (f) => answersOf(f).filter((a) => a.answer).map((a) => `${a.label} : ${a.answer}`).join("\n");
+  /* Le ticket s'écrit lettre par lettre, comme un terminal, quand une réponse change */
+  const typeIn = (el) => {
+    const text = el.textContent;
+    if (reduced || !text) return;
+    el.classList.add("is-typing");
+    const t0 = performance.now(), time = Math.min(600, 120 + text.length * 22);
+    const tick = (t) => {
+      const k = clamp((t - t0) / time, 0, 1);
+      el.textContent = text.slice(0, Math.ceil(k * text.length));
+      if (k < 1 && el.isConnected) requestAnimationFrame(tick); else { el.textContent = text; el.classList.remove("is-typing"); }
+    };
+    requestAnimationFrame(tick);
+  };
+  /* La réponse touchée s'envole vers le ticket */
+  const fly = (label) => {
+    const to = $(".ticket-lines [aria-current]", studio)?.getBoundingClientRect();
+    const end = to?.width ? to : $(".ticket-head", studio).getBoundingClientRect();
+    if (reduced || !label.animate) return;
+    const from = label.getBoundingClientRect();
+    const ghost = html(`<span class="ghost">${esc(label.firstElementChild.nextSibling.textContent)}</span>`);
+    Object.assign(ghost.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` });
+    studio.append(ghost);
+    const x = end.left - from.left, y = end.top + end.height / 2 - from.top - from.height / 2;
+    ghost.animate([{ transform: "none" }, { transform: `translate(${x * .5}px, ${y * .5 - 70}px) rotate(-5deg) scale(.8)`, offset: .5 }, { transform: `translate(${x}px, ${y}px) scale(.35)`, opacity: .2 }],
+      { duration: 480, easing: "cubic-bezier(.5, 0, .3, 1)" }).finished.catch(() => {}).then(() => ghost.remove());
+  };
+  /* Commande envoyée : une gerbe de caractères de code */
+  const burst = () => {
+    if (reduced) return;
+    const c = html('<canvas class="burst" aria-hidden="true"></canvas>'), x = c.getContext("2d");
+    c.width = innerWidth; c.height = innerHeight;
+    studio.append(c);
+    const box = $(".ticket-paper", studio).getBoundingClientRect(), colors = ["#a3a1ff", "#5653ff", "#b98cff", "#4ade9c", getComputedStyle($(".ticket", studio)).getPropertyValue("--paper")];
+    const bits = Array.from({ length: innerWidth < 900 ? 70 : 130 }, () => {
+      const a = Math.random() * Math.PI * 2, v = 260 + Math.random() * 720;
+      return { x: box.left + box.width / 2, y: box.top + Math.min(box.height, 300) / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 320, s: 14 + Math.random() * 20, r: Math.random() * 6, c: colors[Math.random() * colors.length | 0], g: "01{}<>=;#/&+"[Math.random() * 12 | 0] };
+    });
+    const t0 = performance.now();
+    const tick = (now) => {
+      const t = (now - t0) / 1000;
+      x.clearRect(0, 0, c.width, c.height);
+      bits.forEach((b) => {
+        x.save(); x.globalAlpha = clamp(1.9 - t, 0, 1); x.fillStyle = b.c; x.font = `700 ${b.s}px Consolas, monospace`;
+        x.translate(b.x + b.vx * t, b.y + b.vy * t + 620 * t * t); x.rotate(b.r + t * 3); x.fillText(b.g, 0, 0); x.restore();
+      });
+      if (t < 1.9 && c.isConnected) requestAnimationFrame(tick); else c.remove();
+    };
+    requestAnimationFrame(tick);
+  };
+  const drawTicket = () => {
+    const list = answersOf(flow);
+    const before = flow.shown ?? [];
+    flow.shown = list.map((a) => a.answer);
+    $(".ticket-lines", studio).innerHTML = list.filter((a) => !a.text || a.answer).map((a) => `<li><button type="button" data-goto="${a.step}"${a.step === flow.i ? ' aria-current="step"' : ""}>
+      <span>${a.label}</span><strong${a.answer ? "" : ' class="is-empty"'}${!a.text && a.answer && a.answer !== before[list.indexOf(a)] ? " data-new" : ""}>${a.answer ? esc(a.answer) : "À choisir"}</strong></button></li>`).join("");
+    $$("[data-new]", studio).forEach(typeIn);
+    const asked = list.filter((a) => !a.text);
+    $(".ticket-count", studio).textContent = ((n) => `${n} réponse${n > 1 ? "s" : ""} sur ${asked.length}`)(asked.filter((a) => a.answer).length);
+  };
+  const goTo = (i, focus = true) => {
+    flow.i = i;
+    flow.steps.forEach((s, n) => { s.hidden = n !== i; });
+    const last = i === flow.steps.length - 1;
+    $("[data-prev]", studio).hidden = !i;
+    $("[data-next]", studio).hidden = last;
+    $("form .btn-main:not([type=button])", studio).hidden = !last;
+    setMsg($(".form-msg", studio), "");
+    const runner = $(".runner", studio);
+    $(".studio-bar", studio).style.setProperty("--at", (i + 1) / flow.steps.length);
+    if (!reduced) runner.animate([{ translate: "0 0" }, { translate: "0 -14px", offset: .4 }, { translate: "0 0" }], { duration: 420, easing: "ease-out" });
+    $(".studio-stage", studio).scrollTop = 0;
+    $(".ticket", studio).classList.remove("is-open");
+    drawTicket();
+    if (focus) $("h2", flow.steps[i]).focus({ preventScroll: true });
+  };
+  /* Question suivante sans réponse ; sinon la dernière étape */
+  const goNext = () => {
+    if (!stepDone(flow.steps[flow.i])) return setMsg($(".form-msg", studio), "Choisissez une réponse pour continuer.", "error");
+    const n = flow.steps.findIndex((s, k) => k > flow.i && !stepDone(s));
+    goTo(n < 0 ? flow.steps.length - 1 : n);
+  };
+  function showOrder(kind, choice, draft, send) {
     const def = ORDER_FORMS[kind];
-    $(".modal-in", orderDialog).innerHTML = `<div class="modal-head"><h2>${def.title}</h2>${closeBtn}</div>
-      <form data-kind="${kind}">${def.fields.map((f, i) => orderField(f, i ? (f === BUDGET ? BUDGET[2][0] : "") : choice)).join("")}
-      <p class="form-msg" role="alert"></p><button class="btn btn-main">Envoyer la commande</button></form>`;
-    const form = $("form", orderDialog);
-    if (kind === "etudes") refill(form, accounts.current.study ?? {});
-    syncOrder(form);
-    openDialog(orderDialog);
+    const asked = def.fields.filter((f) => !isText(f[2]));
+    $(".studio-in", studio).innerHTML = `<div class="studio-main">
+        <div class="studio-top"><button class="icon-btn" type="button" data-prev aria-label="Question précédente">${icon("back")}</button><div class="studio-bar" aria-hidden="true">${"<i></i>".repeat(asked.length + 1)}<span class="runner"></span></div>${closeBtn}</div>
+        <form class="studio-form" data-kind="${kind}" novalidate><div class="studio-stage">
+          ${asked.map((f) => `<section class="step" hidden>${orderField(f)}</section>`).join("")}
+          <section class="step" hidden><h2 tabindex="-1">Un détail à ajouter ?</h2>${def.fields.filter((f) => isText(f[2])).map(orderField).join("")}</section></div>
+          <div class="studio-foot"><p class="form-msg" role="alert"></p><button class="btn btn-main" type="button" data-next>Continuer</button><button class="btn btn-main" hidden>Envoyer la commande</button></div></form></div>
+      <aside class="ticket" data-kind="${kind}" aria-label="Votre ticket"><div class="ticket-paper">
+        <button class="ticket-head" type="button" data-ticket><span class="ticket-logo">Adem.</span><strong>${def.title}</strong><span class="ticket-count"></span></button>
+        <ul class="ticket-lines"></ul><p class="ticket-ref">Commande <span></span></p></div></aside>`;
+    flow = { kind, def, ref: `AH-${randomHex(3).toUpperCase()}`, form: $("form", studio), steps: $$(".step", studio) };
+    $(".ticket-ref span", studio).textContent = flow.ref;
+    const known = kind === "etudes" ? accounts.current?.study : null;
+    refill(flow.form, { ...known, ...drafts[kind], ...draft, ...(choice && { [def.fields[0][0]]: choice }) });
+    syncOrder(flow.form);
+    openDialog(studio);
+    const first = flow.steps.findIndex((s) => !stepDone(s));
+    goTo(first < 0 ? flow.steps.length - 1 : first);
+    if (send) flow.form.requestSubmit();
   }
-  orderDialog.addEventListener("change", (e) => { if (e.target.form) syncOrder(e.target.form); });
+  studio.addEventListener("close", () => { $(".burst", studio)?.remove(); if (flow) drafts[flow.kind] = formData(flow.form); });
+  studio.addEventListener("input", (e) => {
+    if (e.target.type === "search") {
+      const plain = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const q = plain(e.target.value.trim());
+      $$(".found > div", e.target.parentElement).forEach((g) => {
+        const labels = $$("label", g);
+        labels.forEach((l) => { l.hidden = !plain(l.textContent).includes(q); });
+        g.hidden = labels.every((l) => l.hidden);
+      });
+      return;
+    }
+    if (flow && e.target.form) { syncOrder(flow.form); drawTicket(); }
+  });
+  studio.addEventListener("click", (e) => {
+    if (e.target.closest("[data-prev]")) return goTo(flow.i - 1);
+    if (e.target.closest("[data-next]")) return goNext();
+    if (e.target.closest("[data-ticket]")) return $(".ticket", studio).classList.toggle("is-open");
+    const line = e.target.closest("[data-goto]");
+    if (line && flow) return goTo(Number(line.dataset.goto));
+    /* Une réponse touchée fait avancer. Au clavier (detail = 0), on garde le bouton Continuer */
+    if (e.target.type === "radio" && e.detail && flow) {
+      const { i } = flow;
+      fly(e.target.parentElement);
+      setTimeout(() => { if (flow?.i === i && stepDone(flow.steps[i])) goNext(); }, 260);
+    }
+  });
+  /* Touches 1 à 9, comme dans un jeu */
+  studio.addEventListener("keydown", (e) => {
+    if (!flow || e.ctrlKey || e.metaKey || e.altKey || !/^[1-9]$/.test(e.key) || e.target.matches("textarea, input:not([type=radio])")) return;
+    const pick = $$(".pills input:enabled", flow.steps[flow.i]).filter((c) => c.offsetParent)[e.key - 1];
+    if (!pick) return;
+    e.preventDefault();
+    pick.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+  });
   $$("[data-order]").forEach((b) => b.addEventListener("click", () => showOrder(b.dataset.order, b.dataset.choice)));
 
-  orderDialog.addEventListener("submit", (e) => {
+  studio.addEventListener("submit", (e) => {
     e.preventDefault();
-    const form = e.target;
-    const def = ORDER_FORMS[form.dataset.kind];
+    if (flow.i < flow.steps.length - 1) return goNext();
+    const missing = flow.steps.findIndex((s) => !stepDone(s));
+    if (missing >= 0) return goTo(missing);
+    const { kind, def, ref, form } = flow;
+    const lines = linesOf(flow);
+    const data = formData(form);
     const user = accounts.current;
-    if (!user) { afterLogin = [form.dataset.kind]; return showAuth("login"); }
+    /* Le compte vient à la fin : les réponses attendent, puis la commande part toute seule */
+    if (!user) { afterLogin = [kind, "", data, lines]; return showAuth(Object.keys(accounts.all()).length ? "login" : "signup"); }
     busy(form, async () => {
-      const data = Object.fromEntries(new FormData(form));
-      const ref = `AH-${randomHex(3).toUpperCase()}`;
-      const lines = def.fields.map(([name, label, type]) => [label.replace(/ \?$/, ""), (orderAnswer[type]?.(data) ?? data[name]).trim()])
-        .filter(([, answer]) => answer).map(([label, answer]) => `${label} : ${answer}`).join("\n");
       const subject = `Commande ${ref}, ${def.title}`;
       const body = `Client : ${user.name} (${user.email})\n${lines}`;
       const wa = waButton(`Bonjour Adem, voici ma commande ${ref}, ${def.title}.\nNom : ${user.name}\n${lines}`, "Envoyer sur WhatsApp");
       let clientMailed = false;
       if (mail.ready) {
         /* Si l'envoi échoue, le formulaire reste rempli et WhatsApp prend le relais */
-        try { clientMailed = (await mail.call("order", { token: user.token, name: user.name, email: user.email, subject, message: lines })).copy; }
+        try { clientMailed = (await mail.call("order", { token: user.token, name: user.name, email: user.email, subject, message: lines, ref, kind, title: def.title })).copy; }
         catch (err) {
           const msg = $(".form-msg", form);
           setMsg(msg, `${err.reason === "limite" ? "Trop de commandes aujourd'hui." : "La commande n'est pas partie."} Réessayez, ou envoyez-la sur WhatsApp.`, "error");
@@ -664,14 +876,20 @@
       user.orders = [{ ref, title: def.title, date: Date.now(), lines }, ...(user.orders ?? [])];
       if (data.ecole) user.study = Object.fromEntries(Object.entries(data).filter(([k]) => /^(ecole|filiere|cycle|annee)/.test(k)));
       accounts.save(user);
-      $(".modal-in", orderDialog).innerHTML = `<div class="modal-head"><h2>Marhaba ${esc(user.name)}</h2>${closeBtn}</div>
+      drawTicket();
+      flow = null;
+      delete drafts[kind];
+      $(".studio-main", studio).innerHTML = `<div class="studio-top"><span></span>${closeBtn}</div><div class="studio-done"><h2 tabindex="-1">Marhaba ${esc(user.name)}, c'est ${mail.ready ? "envoyé" : "prêt"}.</h2>
         ${mail.ready
-          ? `<p>Votre commande ${ref} est envoyée. ${clientMailed ? `Une confirmation arrive à ${esc(user.email)}.` : "Adem l'a bien reçue et vous répondra par email."}</p>
-             <button class="btn btn-main" type="button" data-close>Terminer</button>`
-          : `<p>Votre commande ${ref} est enregistrée sur cet appareil. Une dernière étape : envoyez-la à Adem par email ou sur WhatsApp.</p>
-             <div class="reel-tools"><a class="btn btn-main" href="${esc(mail.link(subject, body))}">Envoyer par email</a>${wa}</div>`}`;
-      $(".btn-main", orderDialog).focus();
-    }).catch(() => setMsg($(".form-msg", form), "La commande n'est pas partie. Vérifiez votre connexion et réessayez.", "error"));
+          ? `<p>Votre commande ${ref} est bien arrivée.${clientMailed ? " Une confirmation part dans votre boîte mail." : ""} Je vous réponds avec une proposition.</p>
+             <button class="btn btn-main" type="button" data-close>Fermer</button>${wa}`
+          : `<p>Votre commande ${ref} est prête. Une dernière étape : envoyez-la.</p>
+             ${wa}<a class="btn btn-main" href="${esc(mail.link(subject, body))}">Envoyer par email</a>`}</div>`;
+      $$(".ticket button", studio).forEach((b) => { b.disabled = true; });
+      $(".ticket", studio).classList.add(mail.ready ? "is-sent" : "is-ready");
+      $("h2", studio).focus();
+      if (mail.ready) setTimeout(() => { if (studio.open) burst(); }, 450);
+    });
   });
 
   function showOrders() {
@@ -1104,8 +1322,7 @@
   /* Buste 3D : une petite scène (fonctions de distance) calculée en direct,
      éclairée puis dessinée avec des caractères. La tête suit le pointeur.
      Le personnage reprend les traits d'Adem : boucles, lunettes, moustache, bouc, tour de cou. */
-  const bust = $(".bust");
-  if (bust) {
+  const makeBust = (bust) => {
     const canvas = $("canvas", bust);
     const ctx = canvas.getContext("2d");
     const photo = CONFIG.owner.portrait;
@@ -1114,7 +1331,9 @@
     const NOISE = "01<>/{}#$%&*+=?";
     let W = 0, H = 0, cols = 0, rows = 0, unit = 1, ox = 0, oy = 0;
     let CW = 10, CH = 13, coarse = 1, slow = 0;
-    let ink = "", accent = "", violet = "", light = false;
+    let ink = "", accent = "", violet = "", danger = "", okay = "", light = false;
+    /* Humeur (écran de connexion) : away = dos tourné, peek = regard en coin, wait, no, yes */
+    let mood = "", moodAt = 0;
     let yaw = -0.45, pitch = 0, cy = 1, sy = 0, cp = 1, sp = 0;
     let seeds = new Float32Array(0);
     let cells = []; // dernier calcul de chaque case : [matière, lumière, contour, profondeur], ou null si vide
@@ -1199,7 +1418,7 @@
 
     const readColors = () => {
       const cs = getComputedStyle(root);
-      ink = cs.getPropertyValue("--ink"); accent = cs.getPropertyValue("--accent-text"); violet = cs.getPropertyValue("--violet");
+      ink = cs.getPropertyValue("--ink"); accent = cs.getPropertyValue("--accent-text"); violet = cs.getPropertyValue("--violet"); danger = cs.getPropertyValue("--danger"); okay = cs.getPropertyValue("--ok");
       light = theme.current === "light";
     };
     const resize = () => {
@@ -1250,7 +1469,8 @@
       const intro = reduced ? 1 : clamp((t - 0.2) / 1.6, 0, 1);
       cy = Math.cos(yaw); sy = Math.sin(yaw); cp = Math.cos(pitch); sp = Math.sin(pitch);
       pixels.fill(0); tick++;
-      const inkC = rgb(ink), accentC = rgb(accent), violetC = rgb(violet);
+      const tint = mood === "no" ? rgb(danger) : mood === "yes" ? rgb(okay) : 0;
+      const inkC = tint || rgb(ink), accentC = tint || rgb(accent), violetC = tint || rgb(violet);
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const px = c * CW, py = r * CH;
@@ -1317,13 +1537,20 @@
     new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(bust);
     const loop = (now) => {
       requestAnimationFrame(loop);
-      if (!visible || document.hidden || now - last < 33) return;
+      if (!visible || document.hidden || now - last < 33 || (!bust.closest("dialog") && $("dialog.studio[open]"))) return;
       last = now;
       const idle = now - mouse.last > 3500;
       const ty = idle ? Math.sin(now / 1900) * 0.45 : mouse.tx;
       const tp = idle ? Math.sin(now / 2600) * 0.06 : mouse.ty;
-      yaw += (ty - yaw) * 0.09;
-      pitch += (tp - pitch) * 0.09;
+      const s = (now - moodAt) / 1000;
+      if ((mood === "no" && s > 1.1) || (mood === "yes" && s > 1.6)) mood = "";
+      const goal = {
+        away: [Math.PI + Math.sin(now / 900) * 0.08, 0.05], peek: [2.25 + Math.sin(now / 700) * 0.25, 0.02], wait: [Math.sin(now / 420) * 0.3, 0.16],
+        no: [Math.sin(s * 17) * 0.62 * Math.max(0, 1 - s * 0.7), -0.06], yes: [0, Math.sin(s * 13) * 0.26 * Math.max(0, 1 - s * 0.55)]
+      }[mood] ?? [ty, tp];
+      const speed = mood === "no" || mood === "yes" ? 0.42 : mood ? 0.17 : 0.13;
+      yaw += (goal[0] - yaw) * speed;
+      pitch += (goal[1] - pitch) * speed;
       const t0 = performance.now();
       render(now);
       /* Machine lente : caractères un peu plus gros, donc moins nombreux */
@@ -1341,7 +1568,12 @@
     if (reduced) { yaw = -0.35; render(start); } else requestAnimationFrame(loop);
     new ResizeObserver(() => { resize(); if (reduced) render(start); }).observe(bust);
     document.addEventListener("themechange", () => { readColors(); if (reduced) render(start); });
-  }
+    return (name) => {
+      mood = name; moodAt = performance.now();
+      if (reduced) { yaw = name === "away" ? Math.PI : -0.35; cells = []; render(start); }
+    };
+  };
+  if ($(".hero .bust")) makeBust($(".hero .bust"));
 
   /* Message chiffré */
   const cipher = $("[data-cipher]");

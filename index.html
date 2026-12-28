@@ -11,6 +11,22 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <!-- Applique le thème enregistré avant le premier affichage -->
   <script>(function(r){try{r.dataset.theme=localStorage.adem_theme==='light'?'light':'dark';if(!sessionStorage.adem_intro&&!matchMedia('(prefers-reduced-motion: reduce)').matches){r.classList.add('play-intro')}}catch(e){}})(document.documentElement)</script>
+  <script>
+    /* Le site s'ouvre toujours en haut. Exceptions : retour récent depuis une page du site, ou lien interne vers une section */
+    (function () {
+      try {
+        var nav = performance.getEntriesByType("navigation")[0], type = nav ? nav.type : "navigate";
+        var recent = Date.now() - Number(sessionStorage.adem_leave || 0) < 18e5;
+        addEventListener("pagehide", function () { sessionStorage.adem_leave = Date.now(); });
+        if (type === "back_forward" && recent) return;
+        history.scrollRestoration = "manual";
+        var inside = type === "navigate" && document.referrer.indexOf(location.origin + "/") === 0;
+        if (location.hash && !inside) history.replaceState(null, "", location.pathname + location.search);
+        if (!inside || !location.hash) addEventListener("load", function () { requestAnimationFrame(function () { scrollTo({ top: 0, behavior: "instant" }); }); });
+        addEventListener("pagehide", function () { history.scrollRestoration = "auto"; });
+      } catch (e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Syne:wght@600..800&display=swap">
