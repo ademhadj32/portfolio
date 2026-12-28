@@ -63,6 +63,7 @@ var ACTIONS = {
         return { ok: false, error: "code" };
       }
       cache.remove(key);
+      cache.remove("wait" + sha(email));
       return { ok: true, token: sign("compte:" + email) };
     });
   },

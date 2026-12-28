@@ -33,7 +33,7 @@ Le script `outils/emails.gs` tourne dans ton compte Google et envoie depuis ton 
 
 Après une modification du script : Déployer, Gérer les déploiements, Modifier, Nouvelle version. L'adresse ne change pas.
 
-Le code est créé et vérifié par ce script, avec 5 essais et 10 minutes. Si `mail.endpoint` est vide, le site est en **mode démo** : le code s'affiche à l'écran.
+Un code est demandé à l'inscription et à chaque connexion. Il est créé et vérifié par ce script, avec 5 essais et 10 minutes. Si `mail.endpoint` est vide, aucun code ne part et le site propose WhatsApp à la place.
 
 ## Clé IA du chatbot
 

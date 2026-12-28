@@ -379,8 +379,6 @@ dialog[open]::backdrop { animation: veil-in .35s; }
 .modal .form-msg.is-error { color: var(--danger); }
 .modal .btn-main { width: 100%; }
 .otp input { font: 600 2rem/1 var(--font-code); letter-spacing: .5em; text-align: center; padding-left: 1.4rem; min-height: 4.4rem; }
-.demo { padding: .9rem 1.1rem; border-radius: var(--r-s); background: var(--surface-2); font-size: .95rem; }
-.demo b { font: 600 1.15rem var(--font-code); color: var(--ink); letter-spacing: .1em; }
 .orders { display: grid; gap: .8rem; }
 .orders li { padding: 1.1rem 1.25rem; border: 1px solid var(--line-strong); border-radius: var(--r-m); }
 .orders time { color: var(--muted); font-size: .92rem; }

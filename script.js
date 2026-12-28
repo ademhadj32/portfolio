@@ -329,13 +329,6 @@
     const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "PBKDF2", false, ["deriveBits"]);
     return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: 210000 }, key, 256));
   };
-  const makeOtp = () => {
-    /* Tirage sans biais entre 000000 et 999999 */
-    const a = new Uint32Array(1);
-    do crypto.getRandomValues(a); while (a[0] >= 4294000000);
-    return String(a[0] % 1000000).padStart(6, "0");
-  };
-
   const accounts = {
     all: () => store.get(localStorage, "adem_users", {}),
     save(user) { const all = this.all(); all[user.email] = user; store.set(localStorage, "adem_users", all); },
@@ -373,7 +366,7 @@
     `<div class="field"><label for="${id}">${label}</label><div class="control">${icon(ico)}<input id="${id}" ${attrs}>${extra}</div></div>`;
   const eye = `<button class="eye" type="button" aria-label="Afficher le mot de passe" aria-pressed="false">${icon("eye")}</button>`;
   const authDialog = makeDialog("modal", "Compte", '<div class="modal-in"></div>');
-  let pending = null;      // inscription en attente de validation OTP (mémoire seulement)
+  let pending = null;      // inscription ou connexion en attente du code OTP (mémoire seulement)
   let afterLogin = null;   // commande à rouvrir une fois connecté
 
   const AUTH_VIEWS = {
@@ -393,11 +386,10 @@
         <p class="form-msg" role="alert"></p><button class="btn btn-main">Recevoir mon code</button></form>
       <p>Déjà inscrit ? <button class="link" type="button" data-view="login">Se connecter</button></p>`,
     otp: () => `<div class="modal-head"><h2>Entrez votre code</h2>${closeBtn}</div>
-      <p>${mail.ready ? `Un code à 6 chiffres a été envoyé à ${esc(pending.email)}. Regardez aussi dans les spams.` : "Un code à 6 chiffres valide votre inscription."} Il expire dans 10 minutes.</p>
-      ${mail.ready ? "" : `<div class="demo">Mode démo, aucun email envoyé. Votre code : <b>${pending.demoCode}</b></div>`}
+      <p>Un code à 6 chiffres a été envoyé à ${esc(pending.email)}. Regardez aussi dans les spams. Il expire dans 10 minutes.</p>
       <form data-form="otp" class="otp">
         <div class="field"><label for="o-code">Code à 6 chiffres</label><input id="o-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></div>
-        <p class="form-msg" role="alert"></p><button class="btn btn-main">Valider mon compte</button></form>
+        <p class="form-msg" role="alert"></p><button class="btn btn-main">${pending.login ? "Se connecter" : "Valider mon compte"}</button></form>
       <p><button class="link" type="button" data-resend>Renvoyer un code</button></p>`
   };
   /* WhatsApp : message prêt à envoyer, sans compte */
@@ -421,6 +413,7 @@
   authDialog.addEventListener("close", () => { if (!accounts.current) afterLogin = null; });
 
   const MAIL_ERRORS = {
+    ferme: "L'envoi des codes par email n'est pas encore activé. Écrivez-moi sur WhatsApp, je m'occupe de votre demande.",
     attente: "Un code vient de partir. Patientez 40 secondes avant d'en demander un autre.",
     limite: "Trop de demandes pour le moment. Réessayez plus tard ou écrivez-moi sur WhatsApp.",
     code: "Code incorrect. Vérifiez les 6 chiffres.",
@@ -429,8 +422,8 @@
     champs: "Vérifiez votre nom et votre email."
   };
   async function issueOtp() {
-    if (mail.ready) await mail.call("otp", { email: pending.email, name: pending.name });
-    else pending.demoCode = makeOtp();
+    if (!mail.ready) throw Object.assign(new Error("mail"), { reason: "ferme" });
+    await mail.call("otp", { email: pending.email, name: pending.name });
     pending.expires = Date.now() + 10 * 60 * 1000;
     pending.sentAt = Date.now();
     pending.tries = 0;
@@ -449,8 +442,10 @@
       const user = accounts.find(email);
       const hash = await hashSecret(data.password, user?.salt ?? "vide");
       if (!user || hash !== user.hash) return setMsg(msg, "Email ou mot de passe incorrect.", "error");
-      accounts.signIn(email);
-      finishLogin(user.name);
+      /* Mot de passe bon : un code envoyé par email termine la connexion */
+      pending = { name: user.name, email, login: true };
+      await issueOtp();
+      showAuth("otp");
     },
     async signup(data, msg) {
       const email = data.email.trim().toLowerCase();
@@ -463,18 +458,18 @@
       showAuth("otp");
     },
     async otp(data, msg) {
-      if (!pending) return showAuth("signup");
+      if (!pending) return showAuth("login");
       if (Date.now() > pending.expires) return setMsg(msg, "Ce code a expiré. Demandez-en un nouveau.", "error");
       if (pending.tries >= 5) return setMsg(msg, "Trop d'essais. Demandez un nouveau code.", "error");
       pending.tries += 1;
-      /* Le code est créé et vérifié par le serveur. En mode démo, il l'est ici. */
-      const token = mail.ready ? (await mail.call("check", { email: pending.email, code: data.code })).token : null;
-      if (!mail.ready && data.code !== pending.demoCode) return setMsg(msg, "Code incorrect. Vérifiez les 6 chiffres.", "error");
-      const { name, email, salt, hash } = pending;
+      /* Le code est créé et vérifié par le serveur, jamais dans la page */
+      const { token } = await mail.call("check", { email: pending.email, code: data.code });
+      const { name, email, salt, hash, login } = pending;
       pending = null;
-      accounts.save({ name, email, salt, hash, token, orders: [] });
+      const known = login && accounts.find(email);
+      accounts.save(known ? { ...known, token } : { name, email, salt, hash, token, orders: [] });
       accounts.signIn(email);
-      finishLogin(name, true);
+      finishLogin(name, !login);
     }
   };
   authDialog.addEventListener("submit", (e) => {
@@ -484,7 +479,8 @@
     setMsg(msg, "");
     busy(form, () => AUTH_ACTIONS[form.dataset.form](Object.fromEntries(new FormData(form)), msg)).catch((err) => setMsg(msg,
       err.message === "insecure" ? "Les comptes demandent une connexion sécurisée. Ouvrez le site en https ou sur localhost."
-        : MAIL_ERRORS[err.reason] ?? "Le service d'emails ne répond pas. Vérifiez votre connexion et réessayez.", "error"));
+        : MAIL_ERRORS[err.reason] ?? "Le service d'emails ne répond pas. Vérifiez votre connexion et réessayez.", "error"))
+      .then(() => { if (msg.textContent.includes("WhatsApp")) msg.insertAdjacentHTML("beforeend", waButton(afterLogin ? waOrder(afterLogin) : waHello)); });
   });
   authDialog.addEventListener("click", async (e) => {
     const view = e.target.closest("[data-view]");
